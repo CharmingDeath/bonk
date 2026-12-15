@@ -9,6 +9,6 @@
 // What keeps data safe is the row-level security in supabase/schema.sql.
 // NEVER put the "service_role" / "secret" key here.
 window.IS_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://kzxmxzsqxotplmxgbqfo.supabase.co',
+  supabaseAnonKey: 'sb_publishable_pVTmk2BgMwcYhEiP7uHZZw_uliuXR1r', // publishable key: safe to be public
 };

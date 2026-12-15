@@ -152,6 +152,8 @@ end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
+-- it only runs as the sign-up trigger; nobody should be able to call it through the API
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 -- ---------- table permissions ----------
 revoke all on public.profiles, public.ideas, public.likes, public.comments, public.follows from anon, authenticated;

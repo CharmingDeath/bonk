@@ -27,7 +27,7 @@
   async function render() {
     const [rows, me] = await Promise.all([store.topMembers({ by }), store.me()]);
     if (!rows.length) {
-      list.outerHTML = `<div class="empty glass" id="list"><div class="empty-emoji">🏆</div><h2>No members yet</h2>
+      list.outerHTML = `<div class="empty glass" id="list"><div class="empty-emoji empty-ico">${ui.TROPHY}</div><h2>No members yet</h2>
         <p>Share an idea and you’ll be first on the board.</p><a class="btn primary" href="new.html">Share an idea</a></div>`;
       return;
     }

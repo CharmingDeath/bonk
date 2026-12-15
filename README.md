@@ -11,6 +11,13 @@ npx live-server --port=5173
 
 Opens http://127.0.0.1:5173. Pages reload automatically when a file is saved.
 
+## Live setup
+
+- **Address:** https://bonk.joshua-dsouza.com (GitHub Pages, repo `CharmingDeath/bonk`; the `CNAME` file holds the address; DNS is a `bonk` CNAME to `charmingdeath.github.io` on Cloudflare, DNS only).
+- **Database:** Supabase project **Bonk** (`kzxmxzsqxotplmxgbqfo`, London). `supabase/schema.sql` has been run there. The publishable key in `js/config.js` is meant to be public.
+- **Sign-in settings** (Site URL, allowed return links, 8-character passwords): `~/site-tools/bonk-auth/supabase/config.toml`, applied with `supabase config push --remote=kzxmxzsqxotplmxgbqfo`.
+- **Your pinned post:** after you've made your account on the live site, `supabase/founder.sql` adds it (run it in the SQL editor).
+
 ## Demo mode vs live mode
 
 - **Demo mode** (default, while `js/config.js` is empty): accounts and posts are saved in your own browser only. Good for trying things out.

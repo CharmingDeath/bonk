@@ -4,8 +4,7 @@
 --       (Create account with joshuadsouza069@gmail.com, then confirm the email).
 -- How:  Supabase → SQL Editor → paste all of this → Run. Safe to run again: it won't add a second copy.
 --
--- Picture: the database only accepts https:// picture links, so this adds the post without one.
--- Afterwards open the post on the live site, press Edit, and add img/subtotal.jpg from this folder.
+-- Picture: uses img/subtotal.jpg from the live site (https://bonk.joshua-dsouza.com/img/subtotal.jpg).
 
 do $$
 declare
@@ -27,7 +26,7 @@ begin
 
   -- the post itself
   if not exists (select 1 from public.ideas where author_id = owner and title like 'Subtotal%') then
-    insert into public.ideas (author_id, title, description, tags, emoji, gradient)
+    insert into public.ideas (author_id, title, description, tags, emoji, gradient, images)
     values (
       owner,
       'Subtotal: a calm subscription tracker',
@@ -37,7 +36,8 @@ begin
       'I’d love feedback: what would make you open it every month?',
       array['finance', 'productivity', 'live'],
       '💸',
-      array['#b9a6ff', '#8fe3ff']
+      array['#b9a6ff', '#8fe3ff'],
+      array['https://bonk.joshua-dsouza.com/img/subtotal.jpg']
     );
   end if;
 
