@@ -1,5 +1,6 @@
 -- Bonk!: add the site owner's first post (Subtotal) and pin it to the top of Explore.
 --
+-- Ran on the live Bonk project on 2026-12-15.
 -- When: AFTER schema.sql, and after you've made your own account on the live site
 --       (Create account with joshuadsouza069@gmail.com, then confirm the email).
 -- How:  Supabase → SQL Editor → paste all of this → Run. Safe to run again: it won't add a second copy.
@@ -15,12 +16,11 @@ begin
     raise exception 'No account with that email yet. Create your account on the live site first, then run this again.';
   end if;
 
-  -- your profile: name and links shown next to your ideas
+  -- your profile: links shown next to your ideas (your name stays as you chose it at sign-up)
   update public.profiles
-     set name = 'Joshua D’Souza',
-         github = 'CharmingDeath',
+     set github = 'CharmingDeath',
          portfolio = 'https://joshua-dsouza.com/',
-         bio = 'Building Bonk! and Subtotal.',
+         bio = case when bio = '' then 'Building Bonk! and Subtotal.' else bio end,
          is_owner = true  -- shows you as the Founder icon on Top members, outside the ranking
    where id = owner;
 
