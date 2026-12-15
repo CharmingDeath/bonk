@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#a58bff"/>
+      <stop offset="0.55" stop-color="#ff7ab6"/>
+      <stop offset="1" stop-color="#ffb36b"/>
+    </linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".45"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="url(#g)"/>
+  <rect width="64" height="64" rx="17" fill="url(#s)"/>
+  <!-- the Bonk! light bulb (same drawing as the logo in js/ui.js), scaled to the middle -->
+  <g transform="translate(10.4 9.6) scale(1.8)">
+    <path d="M12 2.6a6.6 6.6 0 0 0-4 11.86c.62.47 1 1.2 1 1.98v.36h6v-.36c0-.78.38-1.5 1-1.98A6.6 6.6 0 0 0 12 2.6Z" fill="#fff"/>
+    <path d="M9.6 19.2h4.8M10.6 21.6h2.8" stroke="#fff" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+    <path d="M12 6.4v3.2M10.4 8h3.2" stroke="#ff7ab6" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>
