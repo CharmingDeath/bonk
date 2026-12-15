@@ -27,8 +27,11 @@ create table if not exists public.profiles (
   portfolio   text not null default '' check (char_length(portfolio) <= 200 and (portfolio = '' or portfolio ~* '^https?://')),
   bio         text not null default '' check (char_length(bio) <= 160),
   avatar_url  text not null default '' check (avatar_url = '' or avatar_url ~* '^https://'),
+  is_owner    boolean not null default false, -- the site owner; set only from the SQL editor (founder.sql)
   created_at  timestamptz not null default now()
 );
+-- for databases made before "is_owner" existed
+alter table public.profiles add column if not exists is_owner boolean not null default false;
 
 -- ---------- ideas ----------
 create table if not exists public.ideas (
@@ -60,6 +63,16 @@ create table if not exists public.likes (
   primary key (idea_id, user_id)
 );
 create index if not exists likes_user_idx on public.likes (user_id);
+
+-- ---------- follows (who follows whom) ----------
+create table if not exists public.follows (
+  follower_id  uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  followee_id  uuid not null references public.profiles (id) on delete cascade,
+  created_at   timestamptz not null default now(),
+  primary key (follower_id, followee_id),
+  constraint follows_not_self check (follower_id <> followee_id)
+);
+create index if not exists follows_followee_idx on public.follows (followee_id);
 
 -- ---------- comments ----------
 create table if not exists public.comments (
@@ -109,6 +122,9 @@ end $$;
 drop trigger if exists comments_created_now on public.comments;
 create trigger comments_created_now before insert on public.comments
   for each row execute function public.created_now();
+drop trigger if exists follows_created_now on public.follows;
+create trigger follows_created_now before insert on public.follows
+  for each row execute function public.created_now();
 drop trigger if exists likes_created_now on public.likes;
 create trigger likes_created_now before insert on public.likes
   for each row execute function public.created_now();
@@ -138,8 +154,11 @@ create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
 -- ---------- table permissions ----------
-revoke all on public.profiles, public.ideas, public.likes, public.comments from anon, authenticated;
-grant select on public.profiles, public.ideas, public.likes, public.comments to anon, authenticated;
+revoke all on public.profiles, public.ideas, public.likes, public.comments, public.follows from anon, authenticated;
+grant select on public.profiles, public.ideas, public.likes, public.comments, public.follows to anon, authenticated;
+-- following: you only ever add yourself as the follower (follower_id comes from your sign-in)
+grant insert (followee_id) on public.follows to authenticated;
+grant delete on public.follows to authenticated;
 grant insert (id, name, github, avatar_url) on public.profiles to authenticated;
 grant update (name, github, portfolio, bio) on public.profiles to authenticated;
 grant insert, update, delete on public.ideas to authenticated;
@@ -150,6 +169,17 @@ alter table public.profiles enable row level security;
 alter table public.ideas    enable row level security;
 alter table public.likes    enable row level security;
 alter table public.comments enable row level security;
+alter table public.follows  enable row level security;
+
+drop policy if exists "follows: anyone can read" on public.follows;
+create policy "follows: anyone can read" on public.follows
+  for select to anon, authenticated using (true);
+drop policy if exists "follows: follow as yourself" on public.follows;
+create policy "follows: follow as yourself" on public.follows
+  for insert to authenticated with check ((select auth.uid()) = follower_id);
+drop policy if exists "follows: unfollow as yourself" on public.follows;
+create policy "follows: unfollow as yourself" on public.follows
+  for delete to authenticated using ((select auth.uid()) = follower_id);
 
 drop policy if exists "profiles: anyone can read" on public.profiles;
 create policy "profiles: anyone can read" on public.profiles
@@ -216,3 +246,28 @@ drop policy if exists "idea images: delete from your folder" on storage.objects;
 create policy "idea images: delete from your folder" on storage.objects
   for delete to authenticated
   using (bucket_id = 'idea-images' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ---------- Top members list ----------
+-- Members who have posted or have followers, ranked by followers (or by likes their ideas got).
+create or replace function public.top_members(sort_by text default 'followers', max_rows int default 50)
+returns table (id uuid, name text, github text, portfolio text, bio text, avatar_url text, created_at timestamptz,
+               followers bigint, ideas bigint, likes bigint)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select s.* from (
+    select p.id, p.name, p.github, p.portfolio, p.bio, p.avatar_url, p.created_at,
+           (select count(*) from public.follows f where f.followee_id = p.id) as followers,
+           (select count(*) from public.ideas i where i.author_id = p.id) as ideas,
+           (select count(*) from public.likes l join public.ideas i on i.id = l.idea_id where i.author_id = p.id) as likes
+      from public.profiles p
+     where not p.is_owner  -- the owner shows as the Founder icon instead of in the ranking
+  ) s
+  where s.ideas > 0 or s.followers > 0
+  order by case when sort_by = 'likes' then s.likes else s.followers end desc, s.likes desc, s.ideas desc, s.created_at
+  limit least(greatest(coalesce(max_rows, 50), 1), 100);
+$$;
+revoke all on function public.top_members(text, int) from public;
+grant execute on function public.top_members(text, int) to anon, authenticated;

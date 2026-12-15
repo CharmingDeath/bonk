@@ -17,6 +17,7 @@
   }
   document.title = `${idea.title} · Bonk!`;
   let me = await store.me();
+  const fi = idea.example ? null : await store.followInfo(idea.authorId);
   const mine = !!me && me.id === idea.authorId;
   const a = idea.author;
   const imgs = idea.images;
@@ -52,7 +53,9 @@
           ${ui.avatar(a, 72)}
           <h3>${esc(a?.name || 'Unknown')}</h3>
           ${idea.example ? '<p>This is where the person who shared the idea shows up, with their GitHub and portfolio so you can get in touch.</p>' : ''}
+          ${fi ? `<span class="follower-count" data-followers="${esc(a.id)}">${ui.plural(fi.followers, 'follower', 'followers')}</span>` : ''}
           ${a?.bio ? `<p>${esc(a.bio)}</p>` : ''}
+          ${fi && !mine ? ui.followButton(a.id, fi.iFollow) : ''}
           ${a && !idea.example ? `<div class="links">${ui.linkPills(a)}</div>
           <a class="btn small" href="profile.html?id=${encodeURIComponent(a.id)}">View profile</a>` : ''}
         </div>
@@ -68,6 +71,8 @@
       </form>
       <ul class="c-list" id="cList"></ul>
     </section>`;
+
+  ui.wireFollow(root);
 
   // gallery
   const gMain = document.getElementById('gMain');

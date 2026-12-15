@@ -38,7 +38,7 @@
 
   const toProfile = (r) => r ? {
     id: r.id, name: r.name, github: r.github, portfolio: r.portfolio, bio: r.bio,
-    avatarUrl: r.avatar_url, createdAt: ts(r.created_at),
+    avatarUrl: r.avatar_url, createdAt: ts(r.created_at), founder: !!r.is_owner,
   } : null;
   const toIdea = (r, myLikes) => ({
     id: r.id, authorId: r.author_id, title: r.title, description: r.description,
@@ -288,6 +288,57 @@
     onPasswordRecovery(cb) {
       recoveryCb = cb;
       if (recoveryPending) { recoveryPending = false; cb(); }
+    },
+    // ----- following -----
+    async toggleFollow(userId) {
+      const uid = await requireUid();
+      if (userId === uid) throw new Error('You can’t follow yourself.');
+      if (!isUuid(userId)) throw new Error('That member no longer exists.');
+      const { data: existing, error: e1 } = await sb.from('follows').select('followee_id')
+        .eq('follower_id', uid).eq('followee_id', userId).maybeSingle();
+      check(e1);
+      if (existing) {
+        const { error } = await sb.from('follows').delete().eq('follower_id', uid).eq('followee_id', userId);
+        check(error);
+      } else {
+        const { error } = await sb.from('follows').insert({ followee_id: userId });
+        if (error && error.code !== '23505') check(error); // 23505 = already following (double tap)
+      }
+      const { count, error: e2 } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', userId);
+      check(e2);
+      return { following: !existing, followers: count ?? 0 };
+    },
+    async followInfo(userId) {
+      if (!isUuid(userId)) return { followers: 0, following: 0, iFollow: false };
+      const u = await user();
+      const head = (col) => sb.from('follows').select('*', { count: 'exact', head: true }).eq(col, userId);
+      const [a, b, c] = await Promise.all([
+        head('followee_id'), head('follower_id'),
+        u ? sb.from('follows').select('followee_id').eq('follower_id', u.id).eq('followee_id', userId).maybeSingle() : { data: null },
+      ]);
+      check(a.error); check(b.error); if (c.error) check(c.error);
+      return { followers: a.count ?? 0, following: b.count ?? 0, iFollow: !!c.data };
+    },
+    async topMembers({ by = 'followers', limit = 50 } = {}) {
+      const [{ data, error }, u] = await Promise.all([
+        sb.rpc('top_members', { sort_by: by === 'likes' ? 'likes' : 'followers', max_rows: limit }), user(),
+      ]);
+      check(error);
+      let mine = new Set();
+      if (u && data.length) {
+        const r = await sb.from('follows').select('followee_id').eq('follower_id', u.id).in('followee_id', data.map((x) => x.id));
+        check(r.error);
+        mine = new Set(r.data.map((x) => x.followee_id));
+      }
+      return data.map((r) => ({
+        ...toProfile(r), followers: Number(r.followers), ideas: Number(r.ideas), likes: Number(r.likes), iFollow: mine.has(r.id),
+      }));
+    },
+    async founder() {
+      const { data, error } = await sb.from('profiles').select('*').eq('is_owner', true).limit(1).maybeSingle();
+      check(error);
+      if (!data) return null;
+      return { ...toProfile(data), ...(await this.followInfo(data.id)) };
     },
     async myEmail() { return (await user())?.email || ''; },
     async signInWithGitHub() {

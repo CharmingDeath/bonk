@@ -28,7 +28,10 @@ window.IS = window.IS || {};
     t.i.forEach((c, k) => s.setProperty(`--i${k + 1}`, c));
   }
   let themeIndex = parseInt(localStorage.getItem(THEME_KEY) || '0', 10) || 0;
+  // On page load the saved theme appears at once; only a tap on the logo melts colours over.
+  document.documentElement.style.transition = 'none';
   applyTheme(themeIndex);
+  requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.style.transition = ''; }));
 
   // ---------- helpers ----------
   function hash(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
@@ -107,6 +110,46 @@ window.IS = window.IS || {};
     });
   }
 
+  // ---------- follow button + counts ----------
+  // followButton() renders it; wireFollow() (once per page) makes every one of them work, and
+  // keeps any element with data-followers="<id>" showing that person's follower count.
+  const PLUS_PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="8" r="3.6"/><path d="M3 20c.7-3.6 3.4-5.6 6.5-5.6s5.8 2 6.5 5.6M19 8v6M16 11h6"/></svg>';
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  const followInner = (on) => `<span class="f-ico">${on ? CHECK : PLUS_PERSON}</span><span class="f-lbl">${on ? 'Following' : 'Follow'}</span>`;
+  function followButton(userId, on, extra = '') {
+    return `<button type="button" class="btn follow-btn ${on ? 'on' : ''} ${extra}" data-follow="${esc(userId)}" aria-pressed="${!!on}">${followInner(on)}</button>`;
+  }
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  function wireFollow(root = document) {
+    root.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-follow]');
+      if (!btn || btn.dataset.busy) return;
+      const id = btn.dataset.follow;
+      const me = await requireUser();
+      if (!me) return;
+      if (me.id === id) return toast('That’s you! 😄');
+      btn.dataset.busy = '1';
+      try {
+        const r = await IS.store.toggleFollow(id);
+        document.querySelectorAll(`[data-follow="${CSS.escape(id)}"]`).forEach((b) => {
+          b.classList.toggle('on', r.following);
+          b.setAttribute('aria-pressed', r.following);
+          b.innerHTML = followInner(r.following);
+          b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip');
+        });
+        document.querySelectorAll(`[data-followers="${CSS.escape(id)}"]`).forEach((el) => {
+          el.textContent = el.dataset.short != null ? r.followers : plural(r.followers, 'follower', 'followers');
+          el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+        });
+        if (r.following) {
+          const b = btn.getBoundingClientRect();
+          burst(b.left + 22, b.top + b.height / 2, ['#a58bff', '#ff7ab6', '#ffb36b'], 8, 20, 50);
+        }
+      } catch (err) { toast(err.message); }
+      finally { delete btn.dataset.busy; }
+    });
+  }
+
   // ---------- sparks ----------
   function burst(x, y, colors, n = 10, min = 40, max = 90) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -156,6 +199,39 @@ window.IS = window.IS || {};
     }
     document.addEventListener('keydown', onKey);
     bd.addEventListener('click', (e) => { if (e.target === bd || e.target.closest('[data-close]')) close(); });
+
+    // Swipe down to close (touch screens), like an iPhone sheet: it follows your finger,
+    // then either springs back or slides away depending on how far and fast you flicked.
+    const el = bd.querySelector('.sheet');
+    let y0 = null, lastY = 0, lastT = 0, v = 0, dragging = false;
+    el.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || el.scrollTop > 0 || e.target.closest('input, textarea, select')) { y0 = null; return; }
+      y0 = lastY = e.touches[0].clientY; lastT = e.timeStamp; v = 0; dragging = false;
+    }, { passive: true });
+    el.addEventListener('touchmove', (e) => {
+      if (y0 === null) return;
+      const y = e.touches[0].clientY, dy = y - y0;
+      if (!dragging) {
+        if (dy > 8 && el.scrollTop <= 0) { dragging = true; el.style.transition = 'none'; bd.style.transition = 'none'; }
+        else { if (dy < -8) y0 = null; return; }
+      }
+      e.preventDefault();
+      v = (y - lastY) / Math.max(1, e.timeStamp - lastT); lastY = y; lastT = e.timeStamp;
+      const off = dy > 0 ? dy : dy / 4; // a little rubber-band if pulled up
+      el.style.transform = `translateY(${off}px)`;
+      bd.style.opacity = String(Math.max(0.4, 1 - off / (el.offsetHeight * 1.4)));
+    }, { passive: false });
+    const endDrag = (e) => {
+      if (y0 === null) return;
+      const dy = lastY - y0; y0 = null;
+      if (e.timeStamp - lastT > 90) v = 0; // finger rested before lifting: not a flick
+      if (!dragging) return;
+      dragging = false;
+      el.style.transition = ''; bd.style.transition = ''; bd.style.opacity = ''; el.style.transform = '';
+      if (dy > Math.min(140, el.offsetHeight * .3) || v > 0.55) close();
+    };
+    el.addEventListener('touchend', endDrag);
+    el.addEventListener('touchcancel', endDrag);
     setTimeout(() => bd.querySelector('input, textarea')?.focus(), 80);
     return { el: bd.querySelector('.sheet'), close };
   }
@@ -348,7 +424,7 @@ window.IS = window.IS || {};
       }
       at.set(b, best);
       const secs = 16 + Math.random() * 12;
-      b.style.transition = `translate ${secs}s ${ease}, background-color 1.2s ease`;
+      b.style.transition = `translate ${secs}s ${ease}`;
       b.style.translate = `${Math.round(best.x - homeX)}px ${Math.round(best.y - homeY)}px`;
       clearTimeout(b._wander);
       b._wander = setTimeout(() => next(b), secs * 1000);
@@ -362,15 +438,23 @@ window.IS = window.IS || {};
 
   // ---------- nav ----------
   let navActive = '';
+  // Arriving from another Bonk! page (not the start page)? Then the top bar is already on screen.
+  function cameFromInnerPage() {
+    try {
+      const r = new URL(document.referrer);
+      return r.origin === location.origin && !/\/(index\.html)?$/.test(r.pathname);
+    } catch { return false; }
+  }
   function renderNav(active = '') {
     navActive = active;
     setTimeout(wanderBlobs);
     document.body.insertAdjacentHTML('afterbegin', `
       <div class="backdrop"><div class="blob-layer"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div></div>
-      <nav class="nav glass">
+      <nav class="nav glass ${cameFromInnerPage() ? 'still' : ''}">
         <a class="logo-link" href="index.html" id="logoLink" title="Back to the start"><span class="app-icon">${LOGO}</span><span class="brand">Bonk!</span></a>
         <div class="nav-links">
           <a class="nav-link ${active === 'explore' ? 'active' : ''}" href="ideas.html">Explore</a>
+          <a class="nav-link ${active === 'top' ? 'active' : ''}" href="people.html" title="Top members"><span class="plus">🏆</span><span class="lbl">Top</span></a>
           <a class="nav-link ${active === 'new' ? 'active' : ''}" href="new.html"><span class="plus">＋</span><span class="lbl">Share idea</span></a>
           <span id="navUser"></span>
         </div>
@@ -428,7 +512,7 @@ window.IS = window.IS || {};
   }
 
   IS.ui = {
-    esc, LOGO, timeAgo, wireContact, wanderBlobs, avatar, gradStyle, cover, ideaCard, linkPills, burst, toast, flash, sheet, confirm,
+    esc, LOGO, timeAgo, wireContact, wanderBlobs, followButton, wireFollow, plural, avatar, gradStyle, cover, ideaCard, linkPills, burst, toast, flash, sheet, confirm,
     openProfileSheet, requireUser, renderNav, refreshNavUser, compressImage,
     param: (k) => new URLSearchParams(location.search).get(k),
     nextTheme() { themeIndex = (themeIndex + 1) % THEMES.length; localStorage.setItem(THEME_KEY, themeIndex); applyTheme(themeIndex); },

@@ -21,7 +21,8 @@ begin
      set name = 'Joshua D’Souza',
          github = 'CharmingDeath',
          portfolio = 'https://joshua-dsouza.com/',
-         bio = 'Building Bonk! and Subtotal.'
+         bio = 'Building Bonk! and Subtotal.',
+         is_owner = true  -- shows you as the Founder icon on Top members, outside the ranking
    where id = owner;
 
   -- the post itself

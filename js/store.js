@@ -158,6 +158,8 @@ window.IS = window.IS || {};
     return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
   }
   const ALREADY = 'There’s already an account with that email. Try signing in.';
+  const followersOf = (d, userId) =>
+    Object.entries(d.follows || {}).filter(([who, list]) => d.profiles[who] && list.includes(userId)).length;
 
   IS.normalizeProfile = normalizeProfile;
   IS.cleanIdea = cleanIdea;
@@ -282,6 +284,47 @@ window.IS = window.IS || {};
     },
     async resetPassword() {
       throw new Error('Demo accounts live in this browser only, so there’s no reset email. Make a new account instead.');
+    },
+    // ----- following -----
+    async toggleFollow(userId) {
+      const d = db(), me = requireMe(d);
+      if (userId === me) throw new Error('You can’t follow yourself.');
+      if (!d.profiles[userId]) throw new Error('That member no longer exists.');
+      d.follows = d.follows || {};
+      const list = d.follows[me] || (d.follows[me] = []);
+      const k = list.indexOf(userId);
+      if (k >= 0) list.splice(k, 1); else list.push(userId);
+      save();
+      return { following: k < 0, followers: followersOf(d, userId) };
+    },
+    async followInfo(userId) {
+      const d = db();
+      return {
+        followers: followersOf(d, userId),
+        following: (d.follows?.[userId] || []).filter((id) => d.profiles[id]).length,
+        iFollow: !!d.me && (d.follows?.[d.me] || []).includes(userId),
+      };
+    },
+    // Members ranked by followers (or by likes their ideas got). Only people who've posted or have followers.
+    async topMembers({ by = 'followers', limit = 50 } = {}) {
+      const d = db();
+      const rows = Object.values(d.profiles).filter((p) => !p.seed && !p.founder).map((p) => {
+        const mine = d.ideas.filter((i) => i.authorId === p.id);
+        return {
+          ...clone(p), followers: followersOf(d, p.id), ideas: mine.length,
+          likes: mine.reduce((n, i) => n + (d.likes[i.id] || []).length, 0),
+          iFollow: !!d.me && (d.follows?.[d.me] || []).includes(p.id),
+        };
+      }).filter((r) => r.ideas > 0 || r.followers > 0);
+      const key = by === 'likes' ? 'likes' : 'followers';
+      rows.sort((a, b) => b[key] - a[key] || b.likes - a.likes || b.ideas - a.ideas || a.createdAt - b.createdAt);
+      return rows.slice(0, limit);
+    },
+    // The site owner: shown as a Founder icon on the Top members page instead of in the ranking.
+    async founder() {
+      const d = db(), p = Object.values(d.profiles).find((x) => x.founder);
+      if (!p) return null;
+      return { ...clone(p), ...(await this.followInfo(p.id)) };
     },
     async myEmail() {
       const d = db();
