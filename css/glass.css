@@ -305,8 +305,6 @@ a.card:active { transform: scale(.975); }
 .founder-chip:hover { transform: translateY(-2px); background: rgba(255,255,255,.85); }
 .founder-chip:active { transform: scale(.94); transition-duration: .14s; transition-timing-function: var(--press); }
 .fc-av { position: relative; display: inline-block; line-height: 0; }
-.fc-crown { position: absolute; top: -9px; right: -7px; font-size: 14px; line-height: 1; transform: rotate(18deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
-.fc-av.big .fc-crown { font-size: 30px; top: -18px; right: -12px; }
 .founder-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding-top: 10px; }
 .founder-card .label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: color-mix(in srgb, var(--i1) 70%, #1d1b2e); margin-top: 6px; }
 .founder-card .sheet-sub { margin: 0; }

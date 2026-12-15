@@ -67,11 +67,11 @@
     if (!f) return;
     fBtn.hidden = false;
     fBtn.title = `${f.name}, founder of Bonk!`;
-    fBtn.innerHTML = `<span class="fc-av">${ui.avatar(f, 30)}<span class="fc-crown" aria-hidden="true">👑</span></span><span class="fc-lbl">Founder</span>`;
+    fBtn.innerHTML = `<span class="fc-av">${ui.avatar(f, 30)}</span><span class="fc-lbl">Founder</span>`;
     fBtn.onclick = () => {
       const s = ui.sheet(`<div class="grabber"></div>
         <div class="founder-card">
-          <span class="fc-av big">${ui.avatar(f, 84)}<span class="fc-crown" aria-hidden="true">👑</span></span>
+          <span class="fc-av big">${ui.avatar(f, 84)}</span>
           <span class="label">Founder of Bonk!</span>
           <h2 class="sheet-title">${esc(f.name)}</h2>
           ${f.bio ? `<p class="sheet-sub">${esc(f.bio)}</p>` : ''}
