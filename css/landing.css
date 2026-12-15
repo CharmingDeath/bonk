@@ -1,0 +1,188 @@
+/* ==========================================================
+   Start page: floating bubbles, tilting app icon, warp to Enter
+
+   Sizes are fluid, so the page fits every screen: 280px folded
+   phones, 320–440px phones (iPhone SE to 17 Pro Max), phones held
+   sideways, iPads and open foldables, laptops, 1080p/1440p/4K and
+   ultrawide monitors. "vmin" = 1% of the shorter screen side.
+   ========================================================== */
+body.landing { height: 100vh; height: 100dvh; overflow: hidden; touch-action: manipulation; }
+
+/* bubbles you can pop */
+.bubble-field { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.bubble {
+  position: absolute; left: 0; top: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; pointer-events: auto; -webkit-user-select: none; user-select: none;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.95), rgba(255,255,255,.3) 32%, rgba(255,255,255,.08) 68%, rgba(255,255,255,.25));
+  border: 1px solid rgba(255,255,255,.75);
+  /* no backdrop-filter here: re-blurring behind dozens of moving bubbles every frame is too slow on phones */
+  box-shadow:
+    inset -6px -10px 22px color-mix(in srgb, var(--i1) 30%, transparent),
+    inset 6px 8px 16px rgba(255,255,255,.65),
+    0 12px 30px -12px rgba(80, 50, 160, .35);
+  will-change: transform;
+  scale: 1; opacity: 1;
+  transition: scale .55s var(--spring), opacity .3s;
+}
+.bubble span { pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.12)); }
+@media (hover: hover) { .bubble:hover { scale: 1.08; } }
+.bubble.pop { scale: 1.7; opacity: 0; transition: scale .3s var(--ease), opacity .25s; pointer-events: none; }
+.bubble.hidden { scale: 0; opacity: 0; transition: none; pointer-events: none; }
+.bubble.fade { scale: .5; opacity: 0; transition: scale .45s var(--ease), opacity .4s; pointer-events: none; }
+
+/* hero */
+.hero {
+  position: relative; z-index: 2; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: clamp(8px, 2vmin, 22px);
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(64px, calc(env(safe-area-inset-bottom) + 56px)) max(16px, env(safe-area-inset-left));
+  pointer-events: none; /* let bubbles behind be tapped */
+}
+.hero button, .hero a { pointer-events: auto; }
+.rise { animation: rise .9s var(--spring) backwards; animation-delay: var(--d, 0s); }
+@keyframes rise { from { opacity: 0; transform: translateY(40px) scale(.9); } }
+
+/* app icon: 108px on a typical laptop, smaller on phones, bigger on large monitors */
+.hero-icon {
+  --size: clamp(68px, 13.5vmin, 150px);
+  width: var(--size); height: var(--size); border: 0; background: none; padding: 0; cursor: pointer;
+  transition: transform .3s ease-out; outline: none; border-radius: 27%;
+}
+.hero-icon:focus-visible { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--i1); }
+.hero-icon .face {
+  width: 100%; height: 100%; border-radius: 27%; position: relative; overflow: hidden;
+  display: grid; place-items: center;
+  background: linear-gradient(145deg, var(--i1), var(--i2) 55%, var(--i3));
+  box-shadow:
+    inset 0 2px 2px rgba(255,255,255,.75),
+    inset 0 -8px 18px rgba(0,0,0,.08),
+    0 calc(var(--size) * .2) calc(var(--size) * .4) calc(var(--size) * -.12) var(--i1);
+}
+.hero-icon .face::after { /* glossy highlight */
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(160deg, rgba(255,255,255,.6), rgba(255,255,255,0) 46%);
+}
+.hero-icon svg { width: 56%; height: 56%; position: relative; z-index: 1; filter: drop-shadow(0 5px 10px rgba(0,0,0,.15)); }
+.face.boing { animation: boing .65s var(--spring); }
+@keyframes boing { 0% { transform: scale(1); } 25% { transform: scale(.8, .88); } 55% { transform: scale(1.14, 1.06); } 100% { transform: scale(1); } }
+.face .glow { position: absolute; inset: 0; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,.55), transparent 55%); z-index: 0; transition: background .2s; }
+
+/* title: limited by both width and height so it never overflows */
+.hero-title {
+  font-size: clamp(44px, min(14vw, 13vh), 170px);
+  font-weight: 850; letter-spacing: -.05em; line-height: .92; margin-top: .1em;
+}
+.hero-title .grad {
+  background: linear-gradient(120deg, var(--i1), var(--i2), var(--i3), var(--i1));
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 6s linear infinite;
+}
+@keyframes shimmer { to { background-position: 300% 0; } }
+.hero-title .bang { display: inline-block; color: var(--text); transform-origin: 50% 90%; animation: bonk 2.6s var(--spring) infinite; }
+@keyframes bonk {
+  0%, 62%, 100% { transform: none; }
+  68% { transform: translateY(-14%) rotate(-12deg) scale(1.08, .92); }
+  76% { transform: translateY(2%) rotate(8deg) scale(.94, 1.06); }
+  84% { transform: rotate(-3deg); }
+}
+.hero-sub { font-size: clamp(16px, calc(.9vmin + 12px), 30px); color: var(--muted); font-weight: 500; }
+.word { display: inline-block; font-weight: 750; color: var(--text); transition: transform .45s var(--spring), opacity .25s; transform-origin: 50% 100%; }
+.word.out { transform: translateY(-50%) rotateX(85deg); opacity: 0; transition-duration: .2s; }
+
+.enter-btn {
+  font-size: clamp(17px, calc(.9vmin + 13px), 28px);
+  margin-top: .5em; position: relative; display: inline-flex; align-items: center; gap: .6em;
+  padding: .9em 1.1em .9em 1.7em; border-radius: 999px; cursor: pointer;
+  font-weight: 700; letter-spacing: -.01em; color: var(--text);
+  border: 1px solid rgba(255,255,255,.9);
+  background: linear-gradient(135deg, rgba(255,255,255,.85), rgba(255,255,255,.4));
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 1px #fff, 0 18px 40px -14px rgba(70,45,150,.45);
+  transition: transform .45s var(--spring), box-shadow .3s;
+}
+.enter-btn::before { /* pulsing ring */
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+  animation: ring 2.2s ease-out infinite;
+}
+@keyframes ring {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--i2) 55%, transparent); }
+  80%, 100% { box-shadow: 0 0 0 22px transparent; }
+}
+@media (hover: hover) {
+  .enter-btn:hover { transform: translateY(-3px) scale(1.04); }
+  .enter-btn:hover .arrow { transform: translateX(5px) rotate(-8deg); }
+}
+.enter-btn:active { transform: scale(.92); transition-duration: .1s; }
+.enter-btn .arrow {
+  width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--i1), var(--i2));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.6), 0 6px 14px -4px var(--i1);
+  transition: transform .45s var(--spring);
+}
+.enter-btn .arrow svg { width: 50%; height: 50%; }
+
+.hint { font-size: clamp(12px, calc(.4vmin + 10px), 17px); color: var(--muted); margin-top: .3em; display: flex; gap: .3em .8em; flex-wrap: wrap; justify-content: center; }
+.hint b { color: var(--text); font-variant-numeric: tabular-nums; display: inline-block; transition: transform .3s var(--spring); }
+.hint b.bump { transform: scale(1.5); }
+.hint .sep { opacity: .4; }
+
+/* contact pill, tucked in the bottom-right corner */
+.contact {
+  position: fixed; z-index: 3;
+  right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: .6em;
+  padding: .4em .4em .4em 1.1em; border-radius: 999px;
+  font-size: clamp(12px, calc(.35vmin + 10px), 16px);
+  animation: contact-in .8s var(--spring) 1s backwards;
+  transition: transform .4s var(--spring), box-shadow .3s;
+}
+@media (hover: hover) {
+  .contact:hover { transform: translateY(-3px); box-shadow: inset 0 1px 1px #fff, 0 18px 40px -12px rgba(70,45,150,.35); }
+}
+@keyframes contact-in { from { opacity: 0; transform: translateY(20px) scale(.9); } }
+.contact-label {
+  font-size: .8em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--i1) 70%, #1d1b2e);
+}
+.contact-mail { font-weight: 700; text-decoration: none; white-space: nowrap; transition: color .2s; }
+.contact-mail:hover { color: color-mix(in srgb, var(--i1) 70%, #1d1b2e); text-decoration: underline; text-underline-offset: 3px; }
+.contact-copy {
+  border: 1px solid #fff; cursor: pointer; padding: .45em .85em; border-radius: 999px;
+  font-size: .92em; font-weight: 700; background: rgba(255,255,255,.8);
+  transition: transform .35s var(--spring), background .2s;
+}
+.contact-copy:hover { background: #fff; transform: scale(1.06); }
+.contact-copy:active { transform: scale(.9); }
+
+/* ---------- phones (portrait) ---------- */
+@media (max-width: 480px) {
+  .contact { left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 16px); bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .contact-label { display: none; }
+}
+/* ---------- very small phones: folded Galaxy Fold cover screens, iPhone SE (1st gen) ---------- */
+@media (max-width: 340px) {
+  .hint .sep, .hint span:first-child { display: none; }
+  .contact { gap: .4em; padding-left: .8em; }
+}
+/* ---------- phones held sideways and other short screens ---------- */
+@media (max-height: 500px) {
+  .hero { gap: 6px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .hero-icon { --size: clamp(48px, 15vh, 80px); }
+  .hero-title { font-size: clamp(36px, 15vh, 72px); }
+  .hint { display: none; }
+  .enter-btn { margin-top: .2em; padding: .7em .9em .7em 1.4em; }
+}
+@media (max-height: 360px) {
+  .hero-sub { display: none; }
+}
+
+/* the warp transition into the site */
+.warp {
+  position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  background: linear-gradient(135deg, var(--i1), var(--i2), var(--i3));
+  clip-path: circle(0px at var(--x, 50%) var(--y, 50%));
+  transition: clip-path .75s cubic-bezier(.7, 0, .3, 1);
+}
+.warp.on { clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%)); pointer-events: auto; }

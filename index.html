@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bonk!</title>
+  <meta name="description" content="Share your ideas, find people building cool things.">
+  <link rel="stylesheet" href="css/glass.css">
+  <link rel="stylesheet" href="css/landing.css">
+</head>
+<body class="landing">
+  <div class="backdrop">
+    <div class="blob-layer" id="blobs">
+      <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+    </div>
+  </div>
+
+  <div class="bubble-field" id="bubbles" aria-hidden="true"></div>
+
+  <main class="hero" id="hero">
+    <div class="rise" style="--d:.05s">
+      <button class="hero-icon" id="heroIcon" aria-label="Change colours">
+        <div class="face" id="heroFace"><div class="glow"></div></div>
+      </button>
+    </div>
+    <h1 class="hero-title rise" style="--d:.18s"><span class="grad">Bonk</span><span class="bang">!</span></h1>
+    <p class="hero-sub rise" style="--d:.3s">Share your <span class="word" id="word">wildest</span> idea.</p>
+    <div class="rise" style="--d:.45s">
+      <button class="enter-btn" id="enter">
+        Enter
+        <span class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </button>
+    </div>
+    <p class="hint rise" style="--d:.6s">
+      <span>Tap the icon for new colours</span><span class="sep">•</span>
+      <span>Pop the bubbles: <b id="popCount">0</b></span>
+    </p>
+  </main>
+
+  <aside class="contact glass" aria-label="Contact">
+    <span class="contact-label">Contact</span>
+    <a class="contact-mail" id="mail" href="#">✉️ <span id="mailText">email</span></a>
+    <button type="button" class="contact-copy" id="copyMail">Copy</button>
+  </aside>
+
+  <div class="warp" id="warp"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/landing.js"></script>
+</body>
+</html>
