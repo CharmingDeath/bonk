@@ -11,43 +11,55 @@ window.IS = window.IS || {};
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const clean = (s, max) => String(s ?? '').trim().slice(0, max);
 
-  function seed() {
+  // v1 and v2 saved made-up sample people and their ideas in the browser. Example ideas now come
+  // from js/examples.js and are never saved, so older saves get those sample posts removed.
+  const SEED_VERSION = 3;
+  const seed = () => {
+    const d = { profiles: {}, ideas: [], likes: {}, comments: [], accounts: {}, me: null, seedVersion: SEED_VERSION };
+    addFounder(d);
+    return d;
+  };
+  // The site owner's own first post (a real member, not an example). In live mode the same post is
+  // added with supabase/founder.sql once the owner has an account.
+  const FOUNDER_DESC = [
+    'Subtotal is a minimal subscription tracker, and it’s live at https://subtotal.work',
+    'Add everything you pay for each month or year, each in its own currency, and see what it all really costs: monthly and yearly totals, a breakdown by category, and which payment is coming up next.',
+    'Everyone gets their own private account with email sign-up, so your list is only ever yours. No ads, no bank logins.',
+    'I’d love feedback: what would make you open it every month?',
+  ].join('\n\n');
+  // Bump when the owner's post changes, so browsers that saved an older copy get updated.
+  const FOUNDER_VERSION = 2;
+  function addFounder(d) {
+    if (d.founderVersion === FOUNDER_VERSION) return;
     const now = Date.now();
-    const P = (id, name, bio, days) => ({ id, name, bio, github: '', portfolio: '', seed: true, createdAt: now - days * DAY });
-    const profiles = {
-      u_maya: P('u_maya', 'Maya Chen', 'Product designer. Sketches apps on napkins.', 40),
-      u_leo: P('u_leo', 'Leo Okafor', 'Backend dev who loves tiny, useful tools.', 30),
-      u_sana: P('u_sana', 'Sana Iqbal', 'CS student and game jam regular.', 20),
-    };
-    const I = (id, authorId, days, emoji, gradient, title, description, tags) =>
-      ({ id, authorId, emoji, gradient, title, description, tags, images: [], createdAt: now - days * DAY, updatedAt: now - days * DAY });
-    const ideas = [
-      I('i_pet', 'u_sana', 0.3, '🐣', ['#ffd29e', '#ff9fb8'], 'Focus pet',
-        'A tiny desktop pet that grows when you stay focused and takes naps when you doomscroll.\n\nIt lives in your menu bar, reacts to your timer, and evolves into something different depending on what kind of work you do.',
-        ['productivity', 'game']),
-      I('i_fridge', 'u_leo', 1.2, '🍜', ['#b8f5c9', '#fff3a8'], 'Recipe remix',
-        'Snap a photo of your fridge and get three recipes, ranked by how lazy you feel today. There is a slider for that.',
-        ['food', 'ai']),
-      I('i_plants', 'u_maya', 2.5, '🌱', ['#9ee7ff', '#b8f5c9'], 'Plant-swap map',
-        'A map of people nearby who want to trade cuttings and seeds. Pin your spare plants, find someone with that monstera you have been eyeing.',
-        ['community', 'maps']),
-      I('i_skills', 'u_sana', 4, '🎸', ['#c7b8ff', '#ffb3d1'], 'Campus skill swap',
-        'Teach what you are good at, learn what you are not. One hour of guitar for one hour of calculus. Tokens instead of money.',
-        ['education', 'community']),
-      I('i_museum', 'u_maya', 6, '🏛️', ['#a5b4ff', '#8fe3ff'], 'Pocket museum',
-        'An AR app that turns any blank wall into a rotating gallery of local artists. Tap a piece to see who made it and how to support them.',
-        ['ar', 'art']),
-      I('i_docs', 'u_leo', 9, '📚', ['#ffb3d1', '#ffd88a'], 'Bug bounty for docs',
-        'Reward people for finding the confusing parts of open-source documentation. Maintainers get a heatmap of where readers get stuck.',
-        ['open-source', 'dev']),
-    ];
-    const likes = { i_pet: ['u_maya', 'u_leo'], i_fridge: ['u_sana', 'u_maya', 'u_leo'], i_plants: ['u_leo'], i_docs: ['u_sana'] };
-    const comments = [
-      { id: 'c_1', ideaId: 'i_pet', authorId: 'u_maya', text: 'I would 100% use this. Can the pet get sad if I skip lunch?', createdAt: now - 0.2 * DAY },
-      { id: 'c_2', ideaId: 'i_fridge', authorId: 'u_sana', text: 'The "how lazy do you feel" slider is genius.', createdAt: now - 1 * DAY },
-      { id: 'c_3', ideaId: 'i_fridge', authorId: 'u_maya', text: 'Add a "use the thing that expires first" mode!', createdAt: now - 0.8 * DAY },
-    ];
-    return { profiles, ideas, likes, comments, me: null };
+    if (!d.profiles.u_josh) {
+      d.profiles.u_josh = { id: 'u_josh', name: 'Joshua D’Souza', github: 'CharmingDeath', portfolio: 'https://joshua-dsouza.com/',
+        bio: 'Building Bonk! and Subtotal.', founder: true, createdAt: now - 2 * DAY };
+    }
+    if (!d.ideas.some((i) => i.id === 'i_subtotal')) {
+      d.ideas.push({ id: 'i_subtotal', authorId: 'u_josh', emoji: '💸', gradient: ['#b9a6ff', '#8fe3ff'],
+        title: 'Subtotal: a calm subscription tracker', description: FOUNDER_DESC, tags: ['finance', 'productivity', 'live'],
+        images: ['img/subtotal.jpg'], pinned: true, createdAt: now - DAY, updatedAt: now - DAY });
+    }
+    // the owner's own like on it, which stays for good (nobody else can sign in as the owner to undo it)
+    d.likes = d.likes || {};
+    const likes = d.likes.i_subtotal || (d.likes.i_subtotal = []);
+    if (!likes.includes('u_josh')) likes.unshift('u_josh');
+    d.founderVersion = FOUNDER_VERSION;
+  }
+  // Remove the old sample people and everything they posted. Your own profiles, ideas, likes and
+  // comments are kept (comments you left on an old sample idea go with it).
+  function removeOldSamples(d) {
+    const sample = new Set(Object.values(d.profiles || {}).filter((p) => p.seed).map((p) => p.id));
+    sample.forEach((id) => delete d.profiles[id]);
+    d.ideas = (d.ideas || []).filter((i) => !sample.has(i.authorId));
+    const ideaIds = new Set(d.ideas.map((i) => i.id));
+    d.comments = (d.comments || []).filter((c) => !sample.has(c.authorId) && ideaIds.has(c.ideaId));
+    const likes = {};
+    for (const [id, who] of Object.entries(d.likes || {})) if (ideaIds.has(id)) likes[id] = who.filter((u) => !sample.has(u));
+    d.likes = likes;
+    if (d.me && !d.profiles[d.me]) d.me = null;
+    d.seedVersion = SEED_VERSION;
   }
 
   let cache = null;
@@ -55,7 +67,11 @@ window.IS = window.IS || {};
     if (cache) return cache;
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { cache = JSON.parse(raw); return cache; }
+      if (raw) {
+        cache = JSON.parse(raw);
+        if (cache.seedVersion !== SEED_VERSION || cache.founderVersion !== FOUNDER_VERSION) { removeOldSamples(cache); addFounder(cache); save(); }
+        return cache;
+      }
     } catch (e) { /* fall through to seed */ }
     cache = seed();
     save();
@@ -112,8 +128,41 @@ window.IS = window.IS || {};
     const emoji = [...clean(input.emoji, 16)].slice(0, 4).join('') || '💡';
     return { title, description, tags, images, gradient, emoji };
   }
+  // Email + password checks, shared with the Supabase store.
+  function checkEmail(raw) {
+    const email = clean(raw, 254).toLowerCase();
+    if (!email) throw new Error('Enter your email.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('That email doesn’t look right.');
+    return email;
+  }
+  function checkCredentials(input, creating) {
+    const email = checkEmail(input.email);
+    const password = String(input.password ?? '');
+    if (!password) throw new Error('Enter your password.');
+    if (creating && password.length < 8) throw new Error('Use at least 8 characters for your password.');
+    if (password.length > 72) throw new Error('That password is too long (72 characters max).');
+    const out = { email, password };
+    if (creating) {
+      out.name = clean(input.name, 50);
+      if (!out.name) throw new Error('Add your name.');
+    }
+    return out;
+  }
+  // Demo accounts live in this browser, so this only keeps passwords from sitting there as plain text.
+  // Real security comes from Supabase in live mode.
+  async function hashPassword(password, salt) {
+    const enc = new TextEncoder();
+    if (!crypto?.subtle) throw new Error('This browser can’t make accounts here. Open the site through the preview link instead.');
+    const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 120000 }, key, 256);
+    return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  const ALREADY = 'There’s already an account with that email. Try signing in.';
+
   IS.normalizeProfile = normalizeProfile;
   IS.cleanIdea = cleanIdea;
+  IS.checkEmail = checkEmail;
+  IS.checkCredentials = checkCredentials;
 
   // Demo store: the default. js/store-supabase.js replaces it when js/config.js has keys.
   IS.store = {
@@ -130,6 +179,7 @@ window.IS = window.IS || {};
         : (a, b) => b.createdAt - a.createdAt);
       return list;
     },
+    async countIdeas() { return db().ideas.length; },
     async getIdea(id) {
       const d = db(), i = d.ideas.find((x) => x.id === id);
       return i ? enrich(d, i) : null;
@@ -204,21 +254,38 @@ window.IS = window.IS || {};
     // ----- people -----
     async me() { const d = db(); return d.me && d.profiles[d.me] ? clone(d.profiles[d.me]) : null; },
     async getProfile(id) { const p = db().profiles[id]; return p ? clone(p) : null; },
-    async localProfiles() { return Object.values(db().profiles).filter((p) => !p.seed).map(clone); },
-    async signIn(input) {
+    // Accounts: email + password. Signing in is remembered in this browser until you sign out.
+    async signUpWithEmail(input) {
+      const { email, password, name } = checkCredentials(input, true);
+      if (db().accounts?.[email]) throw new Error(ALREADY);
+      const salt = uid() + uid();
+      const hash = await hashPassword(password, salt);
       const d = db();
-      const p = { ...normalizeProfile(input), id: 'u_' + uid(), createdAt: Date.now() };
+      d.accounts = d.accounts || {};
+      if (d.accounts[email]) throw new Error(ALREADY);
+      const p = { ...normalizeProfile({ name }), id: 'u_' + uid(), createdAt: Date.now() };
       d.profiles[p.id] = p;
+      d.accounts[email] = { profileId: p.id, salt, hash };
       d.me = p.id;
       save();
-      return clone(p);
+      return { profile: clone(p) };
     },
-    async switchTo(id) {
+    async signInWithEmail(input) {
+      const { email, password } = checkCredentials(input, false);
+      const a = db().accounts?.[email];
+      const hash = a ? await hashPassword(password, a.salt) : null;
       const d = db();
-      if (!d.profiles[id] || d.profiles[id].seed) throw new Error('Profile not found.');
-      d.me = id;
+      if (!a || hash !== a.hash || !d.profiles[a.profileId]) throw new Error('Wrong email or password.');
+      d.me = a.profileId;
       save();
-      return clone(d.profiles[id]);
+      return clone(d.profiles[a.profileId]);
+    },
+    async resetPassword() {
+      throw new Error('Demo accounts live in this browser only, so there’s no reset email. Make a new account instead.');
+    },
+    async myEmail() {
+      const d = db();
+      return Object.keys(d.accounts || {}).find((e) => d.accounts[e].profileId === d.me) || '';
     },
     async updateProfile(input) {
       const d = db(), me = requireMe(d);

@@ -20,7 +20,15 @@
   const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s || ''));
   const ts = (s) => Date.parse(s);
 
+
   function friendly(e) {
+    const c = e.code || '', m = e.message || '';
+    if (c === 'invalid_credentials' || /invalid login credentials/i.test(m)) return 'Wrong email or password.';
+    if (c === 'email_not_confirmed' || /email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox for the link.';
+    if (c === 'user_already_exists' || /already registered/i.test(m)) return 'There’s already an account with that email. Try signing in.';
+    if (c === 'weak_password' || /password should/i.test(m)) return 'Pick a stronger password: at least 8 characters, mixing letters and numbers.';
+    if (/rate.?limit|too many/i.test(c + m)) return 'Too many tries. Wait a minute and try again.';
+    if (c === 'email_address_invalid' || /invalid.*email|email.*invalid/i.test(m)) return 'That email doesn’t look right.';
     if (e.code === '42501' || /row-level security|permission/i.test(e.message)) return 'You don’t have permission to do that.';
     if (/JWT|session|token/i.test(e.message)) return 'Your sign-in expired. Please sign in again.';
     if (/Failed to fetch|NetworkError/i.test(e.message)) return 'Couldn’t reach the server. Check your connection.';
@@ -34,7 +42,7 @@
   } : null;
   const toIdea = (r, myLikes) => ({
     id: r.id, authorId: r.author_id, title: r.title, description: r.description,
-    tags: r.tags || [], images: r.images || [], emoji: r.emoji, gradient: r.gradient,
+    tags: r.tags || [], images: r.images || [], emoji: r.emoji, gradient: r.gradient, pinned: !!r.pinned,
     createdAt: ts(r.created_at), updatedAt: ts(r.updated_at),
     author: toProfile(r.author),
     likeCount: r.likes?.[0]?.count ?? 0,
@@ -53,10 +61,16 @@
     }
     return sessionUser;
   }
-  sb.auth.onAuthStateChange((_event, session) => {
+  // Opening a "reset your password" email link signs you in and fires PASSWORD_RECOVERY,
+  // possibly before the page has asked to hear about it, so remember it until it does.
+  let recoveryCb = null, recoveryPending = false;
+  sb.auth.onAuthStateChange((event, session) => {
     sessionUser = session?.user || null;
     if (!sessionUser) meCache = null;
+    if (event === 'PASSWORD_RECOVERY') { if (recoveryCb) recoveryCb(); else recoveryPending = true; }
   });
+  // Where email links (confirm sign-up, reset password) send people back to: this page, without extras.
+  const pageUrl = () => location.origin + location.pathname;
   async function requireUid() {
     const u = await user();
     if (!u) throw new Error('Please sign in first.');
@@ -114,6 +128,11 @@
         .filter((i) => !needle || `${i.title} ${i.description} ${i.tags.join(' ')}`.toLowerCase().includes(needle));
       if (sort === 'top') list.sort((a, b) => b.likeCount - a.likeCount || b.createdAt - a.createdAt);
       return list;
+    },
+    async countIdeas() {
+      const { count, error } = await sb.from('ideas').select('id', { count: 'exact', head: true });
+      check(error);
+      return count ?? 0;
     },
     async getIdea(id) {
       if (!isUuid(id)) return null;
@@ -230,9 +249,47 @@
       check(error);
       return toProfile(data);
     },
-    async localProfiles() { return []; },
-    async switchTo() { throw new Error('Not available with real accounts.'); },
-    async signIn() { return this.signInWithGitHub(); },
+    // Accounts: email + password, or GitHub. Supabase keeps you signed in on this device
+    // (it saves the session and refreshes it quietly) until you sign out.
+    async signUpWithEmail(input) {
+      const { email, password, name } = IS.checkCredentials(input, true);
+      const { data, error } = await sb.auth.signUp({
+        email, password, options: { data: { full_name: name }, emailRedirectTo: pageUrl() },
+      });
+      check(error);
+      // With email confirmation on, an address that's already taken comes back with no identities.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new Error('There’s already an account with that email. Try signing in.');
+      }
+      if (!data.session) return { needsConfirm: true, email };
+      sessionUser = data.session.user; meCache = null;
+      return { profile: await this.me() };
+    },
+    async signInWithEmail(input) {
+      const { email, password } = IS.checkCredentials(input, false);
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      check(error);
+      sessionUser = data.user; meCache = null;
+      return this.me();
+    },
+    async resetPassword(rawEmail) {
+      const email = IS.checkEmail(rawEmail);
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: pageUrl() });
+      check(error);
+    },
+    async updatePassword(password) {
+      await requireUid();
+      password = String(password ?? '');
+      if (password.length < 8) throw new Error('Use at least 8 characters for your password.');
+      if (password.length > 72) throw new Error('That password is too long (72 characters max).');
+      const { error } = await sb.auth.updateUser({ password });
+      check(error);
+    },
+    onPasswordRecovery(cb) {
+      recoveryCb = cb;
+      if (recoveryPending) { recoveryPending = false; cb(); }
+    },
+    async myEmail() { return (await user())?.email || ''; },
     async signInWithGitHub() {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: location.href } });
       check(error);

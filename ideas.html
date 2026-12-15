@@ -13,7 +13,10 @@
         <h1 class="page-title">Explore ideas</h1>
         <p class="page-sub">See what people are dreaming up, or share your own.</p>
       </div>
-      <a class="btn primary" href="new.html">＋ Share an idea</a>
+      <div class="head-actions">
+        <button class="btn ex-btn" id="exBtn" type="button" hidden title="See example ideas"><span class="ex-ico">💡</span><span class="lbl">Examples</span></button>
+        <a class="btn primary" href="new.html">＋ Share an idea</a>
+      </div>
     </header>
 
     <div class="toolbar glass">
@@ -39,6 +42,7 @@
 
   <script src="js/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/examples.js"></script>
   <script src="js/store.js"></script>
   <script src="js/store-supabase.js"></script>
   <script src="js/ui.js"></script>

@@ -60,6 +60,8 @@ window.IS = window.IS || {};
     const tag = link ? 'a' : 'div';
     const href = link ? ` href="idea.html?id=${encodeURIComponent(x.id)}"` : '';
     return `<${tag} class="card glass"${href} style="animation-delay:${Math.min(i, 12) * 55}ms">
+      ${x.example ? '<span class="ex-badge" title="A sample idea to show how Bonk! works">Example</span>'
+        : x.pinned ? '<span class="ex-badge pin-badge" title="Pinned to the top">📌 Pinned</span>' : ''}
       ${cover(x)}
       <div class="card-body">
         <h3>${esc(x.title) || '<span style="opacity:.4">Your idea title</span>'}</h3>
@@ -78,6 +80,31 @@ window.IS = window.IS || {};
     if (p?.github) out += `<a class="pill" href="https://github.com/${encodeURIComponent(p.github)}" target="_blank" rel="noopener noreferrer">${GH}GitHub</a>`;
     if (p?.portfolio) out += `<a class="pill" href="${esc(p.portfolio)}" target="_blank" rel="noopener noreferrer">${GLOBE}Portfolio</a>`;
     return out;
+  }
+
+  // ---------- contact pill (bottom-right corner on every page) ----------
+  // The address is put together in code instead of written in the HTML, which keeps it away from
+  // the simplest spam bots that scan page source for emails.
+  const CONTACT_EMAIL = ['joshuadsouza069', 'gmail.com'].join('@');
+  const contactHTML = (extra = '') => `<aside class="contact glass ${extra}" aria-label="Contact">
+      <span class="contact-label">Contact</span>
+      <a class="contact-mail" href="#">✉️ <span class="contact-text">email</span></a>
+      <button type="button" class="contact-copy">Copy</button>
+    </aside>`;
+  function wireContact(el) {
+    if (!el) return;
+    const link = el.querySelector('.contact-mail');
+    link.href = `mailto:${CONTACT_EMAIL}`;
+    el.querySelector('.contact-text').textContent = CONTACT_EMAIL;
+    const copyBtn = el.querySelector('.contact-copy');
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(CONTACT_EMAIL);
+        toast('Email copied 📋');
+        const r = copyBtn.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2, ['#a58bff', '#ff7ab6', '#ffb36b'], 8, 20, 45);
+      } catch { toast(CONTACT_EMAIL); }
+    });
   }
 
   // ---------- sparks ----------
@@ -143,56 +170,152 @@ window.IS = window.IS || {};
     });
   }
 
-  // Sign-in / edit-profile sheet. Resolves with the profile, or null if cancelled.
-  async function openProfileSheet(mode = 'signin') {
+  // Sign-in sheet: email + password (plus GitHub on the live site). Resolves with the profile, or null.
+  // Once signed in you stay signed in on this device until you press Sign out.
+  function openSignInSheet(startTab = 'signin') {
     const { store } = IS;
     const live = store.mode === 'supabase';
-    if (mode === 'signin' && live) {
-      return new Promise((resolve) => {
-        const s = sheet(`
-          <div class="grabber"></div>
-          <h2 class="sheet-title">Join Bonk!</h2>
-          <p class="sheet-sub">Sign in with GitHub. Your name, picture and GitHub link are filled in for you, and you can add a portfolio and bio afterwards.</p>
-          <button class="btn gh-btn" id="ghBtn">${GH}Continue with GitHub</button>
-          <div class="sheet-actions"><button class="btn" data-close>Not now</button></div>`, { onClose: () => resolve(null) });
-        const btn = s.el.querySelector('#ghBtn');
-        btn.onclick = async () => {
-          btn.disabled = true;
-          try { await store.signInWithGitHub(); } catch (err) { toast(err.message); btn.disabled = false; }
-        };
+    return new Promise((resolve) => {
+      let result = null, tab = startTab, busy = false;
+      const s = sheet(`
+        <div class="grabber"></div>
+        <h2 class="sheet-title">Welcome to Bonk!</h2>
+        <p class="sheet-sub" id="au-sub"></p>
+        <div class="seg auth-tabs" role="tablist">
+          <button type="button" role="tab" data-tab="signin">Sign in</button>
+          <button type="button" role="tab" data-tab="signup">Create account</button>
+        </div>
+        <form id="au" novalidate>
+          <div class="field" id="au-name-f"><label for="au-name">Name</label><input class="input" id="au-name" name="name" maxlength="50" autocomplete="name" placeholder="Your name"></div>
+          <div class="field"><label for="au-email">Email</label><input class="input" id="au-email" name="email" type="email" maxlength="254" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required></div>
+          <div class="field">
+            <label for="au-pw">Password</label>
+            <div class="pw-wrap">
+              <input class="input" id="au-pw" name="password" type="password" maxlength="72" required>
+              <button type="button" class="pw-toggle" id="au-show" aria-label="Show password">Show</button>
+            </div>
+            <span class="help" id="au-pw-help">At least 8 characters.</span>
+          </div>
+          <div class="auth-row"><button type="button" class="link-btn" id="au-forgot">Forgot password?</button></div>
+          ${live ? '' : '<p class="demo-note">🧪 Demo mode: accounts are saved in this browser only. Add your Supabase keys in js/config.js for real accounts that work everywhere.</p>'}
+          <button class="btn primary auth-submit" type="submit" id="au-go"></button>
+        </form>
+        ${live ? `<div class="divider">or</div><button class="btn gh-btn" id="ghBtn" type="button">${GH}Continue with GitHub</button>` : ''}
+        <div class="sheet-actions"><button type="button" class="btn" data-close>Not now</button></div>`, { onClose: () => resolve(result) });
+      const $ = (id) => s.el.querySelector('#' + id);
+      const pw = $('au-pw');
+
+      function setTab(t) {
+        tab = t;
+        const up = t === 'signup';
+        s.el.querySelectorAll('.auth-tabs button').forEach((b) => {
+          b.classList.toggle('on', b.dataset.tab === t);
+          b.setAttribute('aria-selected', b.dataset.tab === t);
+        });
+        $('au-sub').textContent = up ? 'Make an account to share ideas, like and comment.' : 'Good to see you again.';
+        $('au-name-f').hidden = !up;
+        $('au-pw-help').hidden = !up;
+        $('au-forgot').parentElement.hidden = up;
+        pw.autocomplete = up ? 'new-password' : 'current-password';
+        pw.placeholder = up ? 'Make a password' : 'Your password';
+        $('au-go').textContent = up ? 'Create account ✨' : 'Sign in';
+        setTimeout(() => (up ? $('au-name') : $('au-email')).focus(), 30);
+      }
+      s.el.querySelector('.auth-tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (b && b.dataset.tab !== tab) setTab(b.dataset.tab);
       });
-    }
-    const me = mode === 'edit' ? await store.me() : null;
-    const others = mode === 'signin' ? await store.localProfiles() : [];
+      $('au-show').onclick = () => {
+        const show = pw.type === 'password';
+        pw.type = show ? 'text' : 'password';
+        $('au-show').textContent = show ? 'Hide' : 'Show';
+        $('au-show').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      };
+      $('au-forgot').onclick = async () => {
+        try {
+          await store.resetPassword($('au-email').value);
+          toast('Check your inbox for a reset link 📬');
+        } catch (err) { toast(err.message); }
+      };
+      $('au').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        busy = true; $('au-go').disabled = true;
+        const data = Object.fromEntries(new FormData(e.target));
+        try {
+          if (tab === 'signup') {
+            const r = await store.signUpWithEmail(data);
+            if (r.needsConfirm) {
+              s.el.innerHTML = `<div class="grabber"></div><div class="empty-emoji" style="text-align:center">📬</div>
+                <h2 class="sheet-title" style="text-align:center">Check your inbox</h2>
+                <p class="sheet-sub" style="text-align:center">We sent a link to <b>${esc(r.email)}</b>. Open it to finish making your account, and you’ll be signed in.</p>
+                <div class="sheet-actions"><button class="btn primary" data-close>Got it</button></div>`;
+              return;
+            }
+            result = r.profile;
+            toast(`Welcome, ${result.name.split(' ')[0]} 🎉`);
+          } else {
+            result = await store.signInWithEmail(data);
+            toast(`Welcome back, ${result.name.split(' ')[0]} 👋`);
+          }
+          s.close();
+        } catch (err) { toast(err.message); }
+        finally { busy = false; const go = $('au-go'); if (go) go.disabled = false; }
+      });
+      if (live) {
+        const gh = $('ghBtn');
+        gh.onclick = async () => {
+          gh.disabled = true;
+          try { await store.signInWithGitHub(); } catch (err) { toast(err.message); gh.disabled = false; }
+        };
+      }
+      setTab(tab);
+    });
+  }
+
+  // Opened from a "reset your password" email link (live site only).
+  function openNewPasswordSheet() {
+    const s = sheet(`
+      <div class="grabber"></div>
+      <h2 class="sheet-title">Pick a new password</h2>
+      <p class="sheet-sub">You’re signed in from the reset link. Choose a new password for next time.</p>
+      <form id="np" novalidate>
+        <div class="field"><label for="np-pw">New password</label><input class="input" id="np-pw" type="password" autocomplete="new-password" maxlength="72" placeholder="At least 8 characters"></div>
+        <div class="sheet-actions"><button type="button" class="btn" data-close>Later</button><button class="btn primary" type="submit">Save password</button></div>
+      </form>`);
+    s.el.querySelector('#np').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await IS.store.updatePassword(s.el.querySelector('#np-pw').value); toast('Password updated 🔒'); s.close(); }
+      catch (err) { toast(err.message); }
+    });
+  }
+
+  // Sign-in or edit-profile sheet. Resolves with the profile, or null if cancelled.
+  async function openProfileSheet(mode = 'signin') {
+    if (mode !== 'edit') return openSignInSheet(mode === 'signup' ? 'signup' : 'signin');
+    const { store } = IS;
+    const me = await store.me();
+    if (!me) return openSignInSheet();
+    const email = await store.myEmail?.();
     return new Promise((resolve) => {
       let result = null;
       const v = (k) => esc(me?.[k] || '');
       const s = sheet(`
         <div class="grabber"></div>
-        <h2 class="sheet-title">${mode === 'edit' ? 'Edit profile' : 'Join Bonk!'}</h2>
-        <p class="sheet-sub">${mode === 'edit' ? 'This is what people see next to your ideas.' : 'Make a quick profile so people know who’s behind the idea.'}</p>
-        ${others.length ? `<div class="switch-list">${others.map((p) => `<button type="button" class="switch-item" data-id="${esc(p.id)}">${avatar(p, 34)}Continue as ${esc(p.name)}</button>`).join('')}</div><div class="divider">or make a new one</div>` : ''}
+        <h2 class="sheet-title">Edit profile</h2>
+        <p class="sheet-sub">This is what people see next to your ideas.${email ? ` You sign in as <b>${esc(email)}</b> (only you can see this).` : ''}</p>
         <form id="pf" novalidate>
           <div class="field"><label for="pf-name">Name</label><input class="input" id="pf-name" name="name" maxlength="50" required value="${v('name')}" placeholder="Your name"></div>
           <div class="field"><label for="pf-gh">GitHub username</label><input class="input" id="pf-gh" name="github" maxlength="120" value="${v('github')}" placeholder="octocat" autocapitalize="off" spellcheck="false"></div>
           <div class="field"><label for="pf-pf">Portfolio or website</label><input class="input" id="pf-pf" name="portfolio" maxlength="200" value="${v('portfolio')}" placeholder="yoursite.com" autocapitalize="off" spellcheck="false"></div>
           <div class="field"><label for="pf-bio">Short bio</label><textarea class="input" id="pf-bio" name="bio" maxlength="160" placeholder="What are you into?">${v('bio')}</textarea></div>
-          ${live ? '' : '<p class="demo-note">🧪 Demo mode: profiles are saved in this browser only. Add your Supabase keys in js/config.js to switch on real GitHub sign-in.</p>'}
-          <div class="sheet-actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">${mode === 'edit' ? 'Save' : 'Let’s go ✨'}</button></div>
+          <div class="sheet-actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div>
         </form>`, { onClose: () => resolve(result) });
-
-      s.el.querySelectorAll('.switch-item').forEach((b) => b.addEventListener('click', async () => {
-        try { result = await store.switchTo(b.dataset.id); toast(`Welcome back, ${result.name.split(' ')[0]} 👋`); s.close(); }
-        catch (e) { toast(e.message); }
-      }));
       s.el.querySelector('#pf').addEventListener('submit', async (e) => {
         e.preventDefault();
         const data = Object.fromEntries(new FormData(e.target));
-        try {
-          result = mode === 'edit' ? await store.updateProfile(data) : await store.signIn(data);
-          toast(mode === 'edit' ? 'Profile updated' : `Welcome, ${result.name.split(' ')[0]} 🎉`);
-          s.close();
-        } catch (err) { toast(err.message); }
+        try { result = await store.updateProfile(data); toast('Profile updated'); s.close(); }
+        catch (err) { toast(err.message); }
       });
     });
   }
@@ -205,10 +328,43 @@ window.IS = window.IS || {};
     return p;
   }
 
+  // ---------- background colours: wander around the page forever ----------
+  // Each blob glides to a random spot, then picks another. Of a few random spots it takes the one
+  // farthest from the other blobs, so the colours stay spread out and no side of the page goes blank.
+  function wanderBlobs() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const blobs = [...document.querySelectorAll('.blob')];
+    const at = new Map(); // where each blob is heading (page coordinates of its centre)
+    const ease = 'cubic-bezier(.45,.05,.55,.95)';
+    function next(b) {
+      const W = innerWidth, H = innerHeight, half = b.offsetWidth / 2;
+      const homeX = b.offsetLeft + half, homeY = b.offsetTop + half; // where its CSS puts it
+      let best = null, bestD = -1;
+      for (let k = 0; k < 6; k++) {
+        const x = (Math.random() * 1.2 - 0.1) * W, y = (Math.random() * 1.2 - 0.1) * H;
+        let d = Infinity;
+        at.forEach((p, other) => { if (other !== b) d = Math.min(d, Math.hypot((p.x - x) / W, (p.y - y) / H)); });
+        if (d > bestD) { bestD = d; best = { x, y }; }
+      }
+      at.set(b, best);
+      const secs = 16 + Math.random() * 12;
+      b.style.transition = `translate ${secs}s ${ease}, background-color 1.2s ease`;
+      b.style.translate = `${Math.round(best.x - homeX)}px ${Math.round(best.y - homeY)}px`;
+      clearTimeout(b._wander);
+      b._wander = setTimeout(() => next(b), secs * 1000);
+    }
+    blobs.forEach((b, k) => {
+      const r = b.getBoundingClientRect();
+      at.set(b, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      setTimeout(() => next(b), 400 + k * 700);
+    });
+  }
+
   // ---------- nav ----------
   let navActive = '';
   function renderNav(active = '') {
     navActive = active;
+    setTimeout(wanderBlobs);
     document.body.insertAdjacentHTML('afterbegin', `
       <div class="backdrop"><div class="blob-layer"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div></div>
       <nav class="nav glass">
@@ -227,6 +383,9 @@ window.IS = window.IS || {};
       setTimeout(() => { location.href = 'index.html'; }, 380);
     });
     refreshNavUser();
+    IS.store.onPasswordRecovery?.(openNewPasswordSheet);
+    document.body.insertAdjacentHTML('beforeend', contactHTML('page-contact'));
+    wireContact(document.querySelector('.page-contact'));
 
     // arriving from the start page's warp
     if (sessionStorage.getItem('is:warp')) {
@@ -269,7 +428,7 @@ window.IS = window.IS || {};
   }
 
   IS.ui = {
-    esc, LOGO, timeAgo, avatar, gradStyle, cover, ideaCard, linkPills, burst, toast, flash, sheet, confirm,
+    esc, LOGO, timeAgo, wireContact, wanderBlobs, avatar, gradStyle, cover, ideaCard, linkPills, burst, toast, flash, sheet, confirm,
     openProfileSheet, requireUser, renderNav, refreshNavUser, compressImage,
     param: (k) => new URLSearchParams(location.search).get(k),
     nextTheme() { themeIndex = (themeIndex + 1) % THEMES.length; localStorage.setItem(THEME_KEY, themeIndex); applyTheme(themeIndex); },

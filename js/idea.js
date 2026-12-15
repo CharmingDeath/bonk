@@ -5,8 +5,11 @@
   ui.renderNav('');
   const root = document.getElementById('root');
 
+  // Web addresses in the description become links (the text is escaped first, so this is safe).
+  const linkify = (text) => esc(text).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"’”]/g,
+    (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
   const id = ui.param('id');
-  const idea = id ? await store.getIdea(id) : null;
+  const idea = IS.getExample?.(id) || (id ? await store.getIdea(id) : null);
   if (!idea) {
     root.innerHTML = `<div class="empty glass"><div class="empty-emoji">🫥</div><h2>Idea not found</h2>
       <p>It may have been deleted.</p><a class="btn primary" href="ideas.html">Back to ideas</a></div>`;
@@ -31,9 +34,10 @@
         </div>
         <div class="detail-body">
           ${idea.tags.length ? `<div class="tags">${idea.tags.map((t) => `<a class="tag" href="ideas.html?tag=${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</div>` : ''}
+          ${idea.example ? '<p class="example-note">💡 This is an example idea, here to show what people share on Bonk!</p>' : ''}
           <h1 class="detail-title">${esc(idea.title)}</h1>
           <p class="meta">Shared ${ui.timeAgo(idea.createdAt)}${idea.updatedAt - idea.createdAt > 60000 ? ` · edited ${ui.timeAgo(idea.updatedAt)}` : ''}</p>
-          <div class="desc">${esc(idea.description)}</div>
+          <div class="desc">${linkify(idea.description)}</div>
           <div class="actions">
             <button class="btn like ${idea.liked ? 'on' : ''}" id="like" aria-pressed="${idea.liked}"><span class="heart">♥</span><span id="likeN">${idea.likeCount}</span></button>
             <button class="btn" id="copy">🔗 Copy link</button>
@@ -47,8 +51,9 @@
           <span class="label">Shared by</span>
           ${ui.avatar(a, 72)}
           <h3>${esc(a?.name || 'Unknown')}</h3>
+          ${idea.example ? '<p>This is where the person who shared the idea shows up, with their GitHub and portfolio so you can get in touch.</p>' : ''}
           ${a?.bio ? `<p>${esc(a.bio)}</p>` : ''}
-          ${a ? `<div class="links">${ui.linkPills(a)}</div>
+          ${a && !idea.example ? `<div class="links">${ui.linkPills(a)}</div>
           <a class="btn small" href="profile.html?id=${encodeURIComponent(a.id)}">View profile</a>` : ''}
         </div>
       </aside>
@@ -82,7 +87,10 @@
 
   // like
   const likeBtn = document.getElementById('like');
+  const exampleOnly = !!idea.example; // examples aren't saved anywhere, so they can't be liked or commented on
+  const exampleMsg = 'This is an example idea. Share your own to get likes and comments!';
   likeBtn.addEventListener('click', async () => {
+    if (exampleOnly) return ui.toast(exampleMsg);
     if (!(await ensureMe())) return;
     try {
       const r = await store.toggleLike(idea.id);
@@ -127,6 +135,7 @@
     </li>`;
   }
   async function renderComments() {
+    if (exampleOnly) { cList.innerHTML = '<li class="c-empty">On real ideas, people’s comments show up here.</li>'; return; }
     const list = await store.listComments(idea.id);
     cCount.textContent = list.length ? `(${list.length})` : '';
     cList.innerHTML = list.length ? list.map(commentHTML).join('') : '<li class="c-empty">No comments yet. Be the first!</li>';
@@ -137,7 +146,7 @@
     try { await store.deleteComment(b.dataset.id); renderComments(); } catch (err) { ui.toast(err.message); }
   });
   const cText = document.getElementById('cText');
-  cText.addEventListener('focus', () => { if (!me) { cText.blur(); ensureMe().then((u) => u && cText.focus()); } });
+  cText.addEventListener('focus', () => { if (exampleOnly) { cText.blur(); ui.toast(exampleMsg); return; } if (!me) { cText.blur(); ensureMe().then((u) => u && cText.focus()); } });
   cText.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) document.getElementById('cForm').requestSubmit(); });
   document.getElementById('cForm').addEventListener('submit', async (e) => {
     e.preventDefault();

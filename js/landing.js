@@ -398,21 +398,9 @@
   // Enter key = Enter button, unless you're focused on another control (like the email link)
   addEventListener('keydown', (e) => { if (e.key === 'Enter' && document.activeElement === document.body) go(); });
 
-  // ---------- contact ----------
-  // The address is put together here rather than written into the page, which keeps it
-  // away from the simplest spam bots that scan page source for emails.
-  const email = ['joshuadsouza069', 'gmail.com'].join('@');
-  $('mail').href = `mailto:${email}`;
-  $('mailText').textContent = email;
-  const copyBtn = $('copyMail');
-  copyBtn.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(email);
-      ui.toast('Email copied 📋');
-      const r = copyBtn.getBoundingClientRect();
-      ui.burst(r.left + r.width / 2, r.top + r.height / 2, themeColors(), 8, 25, 55);
-    } catch { ui.toast(email); }
-  });
+  // ---------- contact (email pill, bottom-right; shared with the other pages via ui.js) ----------
+  ui.wireContact(contactEl);
+  ui.wanderBlobs();
 
   // coming back with the browser Back button: reset the warp
   addEventListener('pageshow', (e) => {

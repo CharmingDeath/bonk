@@ -42,9 +42,12 @@ create table if not exists public.ideas (
   emoji        text not null default '💡' check (char_length(emoji) between 1 and 8),
   gradient     text[] not null default '{"#c7b8ff","#ffb3d1"}'
                check (cardinality(gradient) = 2 and public.all_match(gradient, '^#[0-9A-Fa-f]{3,8}$')),
+  pinned       boolean not null default false,
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+-- for databases made before "pinned" existed
+alter table public.ideas add column if not exists pinned boolean not null default false;
 create index if not exists ideas_created_at_idx on public.ideas (created_at desc);
 create index if not exists ideas_author_idx on public.ideas (author_id);
 create index if not exists ideas_tags_idx on public.ideas using gin (tags);
@@ -82,6 +85,11 @@ begin
     new.created_at := old.created_at;
     new.author_id  := old.author_id;
   end if;
+  -- Only the site owner pins ideas, from the SQL editor (see founder.sql). Changes made through
+  -- the website (as a signed-in member) can never pin or unpin anything.
+  if current_user in ('authenticated', 'anon') then
+    new.pinned := case when tg_op = 'INSERT' then false else old.pinned end;
+  end if;
   new.updated_at := now();
   return new;
 end $$;
@@ -105,7 +113,7 @@ drop trigger if exists likes_created_now on public.likes;
 create trigger likes_created_now before insert on public.likes
   for each row execute function public.created_now();
 
--- ---------- make a profile automatically when someone signs in with GitHub ----------
+-- ---------- make a profile automatically when someone signs up (email or GitHub) ----------
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
