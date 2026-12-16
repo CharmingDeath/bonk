@@ -12,6 +12,8 @@ window.IS = window.IS || {};
   const GH = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.29-1.69-1.29-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>';
   // minimal line trophy (Top members)
   const TROPHY = '<svg class="ico-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0V4Z"/><path d="M7.5 6H5a2.5 2.5 0 0 0 2.8 3.6M16.5 6H19a2.5 2.5 0 0 1-2.8 3.6M12 14v4M8.5 20h7"/></svg>';
+  // question mark in a circle (FAQ), the same icon as Subtotal's FAQ button
+  const QMARK = '<svg class="ico-faq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>';
   const GLOBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5s-1.3 6.7-3.9 9.5c-2.6-2.8-3.9-6-3.9-9.5S9.4 5.3 12 2.5Z"/></svg>';
 
   // ---------- colour themes (tap the logo on the start page) ----------
@@ -279,7 +281,8 @@ window.IS = window.IS || {};
           <button class="btn primary auth-submit" type="submit" id="au-go"></button>
         </form>
         ${live ? `<div class="divider">or</div><button class="btn gh-btn" id="ghBtn" type="button">${GH}Continue with GitHub</button>` : ''}
-        <div class="sheet-actions"><button type="button" class="btn" data-close>Not now</button></div>`, { onClose: () => resolve(result) });
+        <div class="sheet-actions"><button type="button" class="btn" data-close>Not now</button></div>
+        <p class="sheet-faq"><a href="faq.html">Questions? <b>Read the FAQ</b></a></p>`, { onClose: () => resolve(result) });
       const $ = (id) => s.el.querySelector('#' + id);
       const pw = $('au-pw');
 
@@ -457,6 +460,7 @@ window.IS = window.IS || {};
         <div class="nav-links">
           <a class="nav-link ${active === 'explore' ? 'active' : ''}" href="ideas.html">Explore</a>
           <a class="nav-link ${active === 'top' ? 'active' : ''}" href="people.html" title="Top members"><span class="nav-ico">${TROPHY}</span><span class="lbl">Top</span></a>
+          <a class="nav-link ${active === 'faq' ? 'active' : ''}" href="faq.html" title="Questions and contact"><span class="nav-ico">${QMARK}</span><span class="lbl">FAQ</span></a>
           <a class="nav-link ${active === 'new' ? 'active' : ''}" href="new.html"><span class="plus">＋</span><span class="lbl">Share idea</span></a>
           <span id="navUser"></span>
         </div>
@@ -514,7 +518,7 @@ window.IS = window.IS || {};
   }
 
   IS.ui = {
-    esc, LOGO, TROPHY, timeAgo, wireContact, wanderBlobs, followButton, wireFollow, plural, avatar, gradStyle, cover, ideaCard, linkPills, burst, toast, flash, sheet, confirm,
+    esc, LOGO, TROPHY, QMARK, CONTACT_EMAIL, timeAgo, wireContact, wanderBlobs, followButton, wireFollow, plural, avatar, gradStyle, cover, ideaCard, linkPills, burst, toast, flash, sheet, confirm,
     openProfileSheet, requireUser, renderNav, refreshNavUser, compressImage,
     param: (k) => new URLSearchParams(location.search).get(k),
     nextTheme() { themeIndex = (themeIndex + 1) % THEMES.length; localStorage.setItem(THEME_KEY, themeIndex); applyTheme(themeIndex); },

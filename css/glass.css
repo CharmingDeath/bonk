@@ -404,6 +404,59 @@ a.card:active { transform: scale(.975); }
 .auth-submit { width: 100%; justify-content: center; margin-top: 4px; }
 .auth-submit:disabled { opacity: .6; pointer-events: none; }
 
+/* link to the FAQ under the sign-in window */
+.sheet-faq { text-align: center; margin-top: 14px; font-size: 13px; }
+.sheet-faq a { color: var(--muted); text-decoration: none; }
+.sheet-faq a b { color: color-mix(in srgb, var(--i1) 70%, #1d1b2e); }
+.sheet-faq a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- FAQ page ---------- */
+.faq-wrap { max-width: 760px; }
+.faq-contact {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5em .8em;
+  padding: 10px 10px 10px 20px; border-radius: 999px; margin-bottom: 16px;
+  animation: pop-in .7s var(--spring) backwards;
+}
+.faq-contact-label {
+  font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--i1) 70%, #1d1b2e);
+}
+.faq-mail { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; min-height: 36px; }
+.faq-mail svg { width: 17px; height: 17px; flex: none; color: var(--muted); }
+.faq-mail:hover { color: color-mix(in srgb, var(--i1) 70%, #1d1b2e); text-decoration: underline; text-underline-offset: 3px; }
+.faq-contact .contact-copy { margin-left: auto; font-size: 14px; }
+.faq-about { padding: 22px 24px; margin-bottom: 30px; animation: pop-in .7s var(--spring) .06s backwards; }
+.faq-about h2 { font-size: 19px; letter-spacing: -.02em; margin-bottom: 6px; }
+.faq-about p, .faq-a p { color: var(--muted); line-height: 1.6; }
+.faq-about b, .faq-a b { color: var(--text); font-weight: 650; }
+.faq-qh { font-size: 14px; font-weight: 700; color: var(--muted); margin: 0 8px 10px; }
+.faq-list { padding: 0; overflow: hidden; animation: pop-in .7s var(--spring) .12s backwards; }
+.faq-list details + details { border-top: 1px solid rgba(255,255,255,.75); }
+.faq-list summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 22px; min-height: 58px; font-weight: 650; line-height: 1.35;
+  transition: background .2s, transform .6s var(--spring);
+}
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-chev { width: 13px; height: 13px; flex: none; color: var(--muted); transition: transform .6s var(--spring); }
+.faq-list details[open] .faq-chev { transform: rotate(180deg); }
+.faq-a p { padding: 0 22px 18px; margin-top: -4px; }
+.faq-a a { font-weight: 650; text-underline-offset: 2px; }
+/* answers glide open and shut (browsers that can animate <details>; others just open) */
+.faq-list { interpolate-size: allow-keywords; }
+.faq-list details::details-content { block-size: 0; overflow: hidden; transition: block-size .5s var(--smooth), content-visibility .5s allow-discrete; }
+.faq-list details[open]::details-content { block-size: auto; }
+.faq-list summary:focus-visible { outline: 2px solid var(--i1); outline-offset: -3px; border-radius: 12px; }
+.faq-list summary:active { transform: scale(.985); transition-duration: .14s; transition-timing-function: var(--press); }
+@media (hover: hover) { .faq-list summary:hover { background: rgba(255,255,255,.45); } }
+@media (max-width: 480px) {
+  .faq-contact { border-radius: 22px; padding: 14px 16px; }
+  .faq-contact-label { flex-basis: 100%; }
+  .faq-list summary { padding: 14px 18px; }
+  .faq-a p { padding: 0 18px 16px; }
+  .faq-about { padding: 18px; }
+}
+
 /* ---------- idea detail ---------- */
 .back { display: inline-block; text-decoration: none; color: var(--muted); font-weight: 600; margin: 4px 4px 16px; transition: transform .6s var(--spring), color .2s; }
 .back:hover { color: var(--text); transform: translateX(-4px); }
@@ -620,7 +673,9 @@ main.page {
 @media (max-width: 380px) {
   main.page { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-top: calc(90px + env(safe-area-inset-top)); }
   .nav { gap: 6px; }
-  .nav-link { padding: .55em .7em; }
+  .nav-links { gap: 2px; }
+  .nav-link { padding: .55em .5em; }
+  .nav .btn.small { padding: .6em .8em; }
   .toolbar { padding: 6px; }
   .seg button { padding: .5em .75em; }
   .form-card, .comments, .profile-head { padding: 18px; }
@@ -632,7 +687,9 @@ main.page {
 }
 /* tiny screens: folded Galaxy Fold cover (about 280px) */
 @media (max-width: 320px) {
-  .nav { padding: 5px; }
+  .nav { padding: 5px; gap: 4px; }
+  .nav-link { padding: .5em .3em; }
+  .nav .btn.small { padding: .55em .65em; font-size: 13px; }
   .app-icon { width: 34px; height: 34px; border-radius: 10px; }
   .toolbar { flex-wrap: wrap; border-radius: 26px; }
   .search { flex-basis: 100%; }

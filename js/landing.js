@@ -6,6 +6,7 @@
   const blobs = $('blobs'), icon = $('heroIcon'), face = $('heroFace'), enter = $('enter');
   const field = $('bubbles'), countEl = $('popCount'), warp = $('warp'), word = $('word');
   const contactEl = document.querySelector('.contact');
+  const faqEl = document.querySelector('.faq-pill');
 
   face.insertAdjacentHTML('beforeend', ui.LOGO);
 
@@ -95,7 +96,7 @@
     }
   }
 
-  // Areas the bubbles keep out of: the title block and the contact pill.
+  // Areas the bubbles keep out of: the title block, the contact pill and the FAQ pill.
   function measureObstacles() {
     const boxes = [];
     const heroParts = [...document.querySelectorAll('.hero > *')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
@@ -108,6 +109,10 @@
     }
     if (contactEl) {
       const r = contactEl.getBoundingClientRect();
+      if (r.width) boxes.push({ l: r.left - 8, r: r.right + 8, t: r.top - 8, b: r.bottom + 8 });
+    }
+    if (faqEl) {
+      const r = faqEl.getBoundingClientRect();
       if (r.width) boxes.push({ l: r.left - 8, r: r.right + 8, t: r.top - 8, b: r.bottom + 8 });
     }
     return boxes;
