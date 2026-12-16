@@ -4,7 +4,9 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
+  color-scheme: light dark;
   --text: #1d1b2e;
+  --ink-mix: #1d1b2e; /* accent text = theme colour mixed with this (white in dark mode) */
   --muted: rgba(29, 27, 46, .6);
   --line: rgba(255, 255, 255, .7);
   --radius: 24px;
@@ -155,7 +157,7 @@ button { font: inherit; color: inherit; }
 }
 .nav-ico { display: inline-grid; place-items: center; width: 18px; height: 18px; }
 .nav-ico svg { width: 100%; height: 100%; }
-.empty-ico { width: 40px; height: 40px; color: color-mix(in srgb, var(--i1) 75%, #1d1b2e); }
+.empty-ico { width: 40px; height: 40px; color: color-mix(in srgb, var(--i1) 75%, var(--ink-mix)); }
 .empty-ico svg { width: 100%; height: 100%; }
 .nav-link:hover, .nav-link.active { background: rgba(255,255,255,.7); color: var(--text); }
 .nav-me { display: block; border-radius: 50%; margin-left: 4px; transition: transform .6s var(--spring); }
@@ -230,7 +232,7 @@ a.card:hover .cover span { transform: scale(1.15) rotate(-6deg); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .tag {
   font-size: 12px; font-weight: 650; text-decoration: none; padding: .3em .65em; border-radius: 999px;
-  color: color-mix(in srgb, var(--i1) 65%, #1d1b2e); background: rgba(255,255,255,.6);
+  color: color-mix(in srgb, var(--i1) 65%, var(--ink-mix)); background: rgba(255,255,255,.6);
 }
 a.tag:hover { background: #fff; }
 .card-meta { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 14px; font-size: 13px; color: var(--muted); }
@@ -306,7 +308,7 @@ a.card:active { transform: scale(.975); }
 .founder-chip:active { transform: scale(.94); transition-duration: .14s; transition-timing-function: var(--press); }
 .fc-av { position: relative; display: inline-block; line-height: 0; }
 .founder-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding-top: 10px; }
-.founder-card .label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: color-mix(in srgb, var(--i1) 70%, #1d1b2e); margin-top: 6px; }
+.founder-card .label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: color-mix(in srgb, var(--i1) 70%, var(--ink-mix)); margin-top: 6px; }
 .founder-card .sheet-sub { margin: 0; }
 .founder-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 @media (max-width: 380px) { .founder-chip .fc-lbl { display: none; } .founder-chip { padding-right: 4px; } }
@@ -330,7 +332,7 @@ a.card:active { transform: scale(.975); }
 .member-bio { font-size: 13.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .member-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); }
 .member-stats b { color: var(--text); }
-.member-stats .hi { color: color-mix(in srgb, var(--i1) 75%, #1d1b2e); font-weight: 650; }
+.member-stats .hi { color: color-mix(in srgb, var(--i1) 75%, var(--ink-mix)); font-weight: 650; }
 .member .follow-btn, .you-pill { flex: none; }
 .you-pill { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: .45em .9em; border-radius: 999px; background: rgba(255,255,255,.6); }
 @media (max-width: 480px) {
@@ -366,10 +368,10 @@ a.card:active { transform: scale(.975); }
 @keyframes contact-in { from { opacity: 0; transform: translateY(20px) scale(.9); } }
 .contact-label {
   font-size: .8em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--i1) 70%, #1d1b2e);
+  color: color-mix(in srgb, var(--i1) 70%, var(--ink-mix));
 }
 .contact-mail { font-weight: 700; text-decoration: none; white-space: nowrap; transition: color .2s; }
-.contact-mail:hover { color: color-mix(in srgb, var(--i1) 70%, #1d1b2e); text-decoration: underline; text-underline-offset: 3px; }
+.contact-mail:hover { color: color-mix(in srgb, var(--i1) 70%, var(--ink-mix)); text-decoration: underline; text-underline-offset: 3px; }
 .contact-copy {
   border: 1px solid #fff; cursor: pointer; padding: .45em .85em; border-radius: 999px;
   font-size: .92em; font-weight: 700; background: rgba(255,255,255,.8);
@@ -399,7 +401,7 @@ a.card:active { transform: scale(.975); }
 }
 .pw-toggle:hover { color: var(--text); background: #fff; }
 .auth-row { display: flex; justify-content: flex-end; margin: -8px 2px 14px; }
-.link-btn { border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--i1) 70%, #1d1b2e); padding: 4px; }
+.link-btn { border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--i1) 70%, var(--ink-mix)); padding: 4px; }
 .link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 .auth-submit { width: 100%; justify-content: center; margin-top: 4px; }
 .auth-submit:disabled { opacity: .6; pointer-events: none; }
@@ -407,7 +409,7 @@ a.card:active { transform: scale(.975); }
 /* link to the FAQ under the sign-in window */
 .sheet-faq { text-align: center; margin-top: 14px; font-size: 13px; }
 .sheet-faq a { color: var(--muted); text-decoration: none; }
-.sheet-faq a b { color: color-mix(in srgb, var(--i1) 70%, #1d1b2e); }
+.sheet-faq a b { color: color-mix(in srgb, var(--i1) 70%, var(--ink-mix)); }
 .sheet-faq a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- FAQ page ---------- */
@@ -419,11 +421,11 @@ a.card:active { transform: scale(.975); }
 }
 .faq-contact-label {
   font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--i1) 70%, #1d1b2e);
+  color: color-mix(in srgb, var(--i1) 70%, var(--ink-mix));
 }
 .faq-mail { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; min-height: 36px; }
 .faq-mail svg { width: 17px; height: 17px; flex: none; color: var(--muted); }
-.faq-mail:hover { color: color-mix(in srgb, var(--i1) 70%, #1d1b2e); text-decoration: underline; text-underline-offset: 3px; }
+.faq-mail:hover { color: color-mix(in srgb, var(--i1) 70%, var(--ink-mix)); text-decoration: underline; text-underline-offset: 3px; }
 .faq-contact .contact-copy { margin-left: auto; font-size: 14px; }
 .faq-about { padding: 22px 24px; margin-bottom: 30px; animation: pop-in .7s var(--spring) .06s backwards; }
 .faq-about h2 { font-size: 19px; letter-spacing: -.02em; margin-bottom: 6px; }
@@ -724,4 +726,80 @@ main.page {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ==========================================================
+   Dark mode: Bonk! at night
+   Follows the phone or computer setting. Same colour themes, glass and motion:
+   the colour blobs glow through a deep night-purple sky, the glass turns smoky,
+   and the gradient buttons and app icon stay exactly as they are.
+   (Declaring "light dark" also stops Safari's Adaptive Dark Mode from repainting the site.)
+   ========================================================== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #f4f1ff;
+    --muted: rgba(236, 232, 255, .64);
+    --line: rgba(255, 255, 255, .13);
+    --ink-mix: #ffffff;
+  }
+  body { background: #110d20; }
+  .backdrop { background: linear-gradient(160deg, #17112d, #0e1226 58%, #1c1024); }
+  .blob { opacity: .42; }
+  .blob.b4 { opacity: .22; } /* warm yellows turn olive on dark, so this one stays faint */
+
+  /* glass */
+  .glass {
+    background: linear-gradient(135deg, rgba(52, 44, 88, .58), rgba(26, 21, 48, .42));
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.16), inset 0 -1px 1px rgba(255,255,255,.04), 0 16px 44px -14px rgba(0, 0, 0, .6);
+  }
+  .glass::before { background: linear-gradient(115deg, rgba(255,255,255,.1) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 72%, rgba(255,255,255,.05) 100%); }
+  .btn {
+    border-color: rgba(255,255,255,.16);
+    background: linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.05));
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.18), 0 6px 18px -8px rgba(0,0,0,.6);
+  }
+  .btn.primary { border-color: rgba(255,255,255,.28); box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 10px 28px -10px var(--i1); }
+  .btn.danger { color: #ff7f98; }
+  a.card:hover { box-shadow: inset 0 1px 1px rgba(255,255,255,.16), 0 26px 54px -16px rgba(0,0,0,.7); }
+
+  /* nav */
+  .nav-link:hover, .nav-link.active { background: rgba(255,255,255,.13); }
+  .nav-me.active .avatar { box-shadow: 0 0 0 3px #17112d, 0 0 0 5px var(--i1); }
+  .avatar { box-shadow: 0 0 0 2px rgba(255,255,255,.2); }
+
+  /* small surfaces: chips, tags, pills, inputs, bubbles of text */
+  .chip, a.tag, .tag, .ex-badge, .example-note, .ex-row, .founder-chip, .you-pill, .contact-copy, .pw-toggle,
+  .pill, .c-bubble, .input, .drop, .emoji-row button, .switch-item, .demo-note, .gallery-main {
+    background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); color: var(--text);
+  }
+  .chip, .tag, a.tag { color: var(--muted); }
+  .tag, a.tag { color: color-mix(in srgb, var(--i1) 60%, #fff); }
+  /* labels sitting on colourful card pictures: dark frosted, so they read on any colour */
+  .ex-badge:not(.pin-badge) { background: rgba(17, 13, 32, .58); color: #fff; border-color: rgba(255,255,255,.2); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .chip.on { background: #f4f1ff; color: #1d1b2e; border-color: transparent; }
+  .pin-badge { color: #fff; background: linear-gradient(135deg, var(--i1), var(--i2)); border-color: rgba(255,255,255,.3); }
+  a.tag:hover, .ex-row:hover, .founder-chip:hover, .contact-copy:hover, .pw-toggle:hover, .pill:hover, .switch-item:hover { background: rgba(255,255,255,.17); }
+  .seg { background: rgba(255,255,255,.07); }
+  .seg button.on { background: rgba(255,255,255,.2); color: #fff; box-shadow: 0 3px 10px -3px rgba(0,0,0,.5); }
+  .input::placeholder { color: rgba(236, 232, 255, .38); }
+  .input:focus { background: rgba(255,255,255,.13); }
+  .drop { border-color: rgba(200, 185, 255, .28); }
+  .drop:hover, .drop:focus-visible { background: rgba(255,255,255,.12); }
+  .drop.over { background: rgba(255,255,255,.18); }
+  .emoji-row button.on { background: rgba(255,255,255,.24); }
+  .you-pill { color: var(--muted); }
+
+  /* sheets, toasts */
+  .sheet-backdrop { background: rgba(6, 3, 16, .5); }
+  .sheet { background: linear-gradient(135deg, rgba(40, 33, 68, .96), rgba(22, 18, 40, .92)); }
+  .grabber { background: rgba(255,255,255,.22); }
+  .divider::before, .divider::after { background: rgba(255,255,255,.12); }
+  .gh-btn { color: #1d1b2e; background: linear-gradient(135deg, #ffffff, #e9e4ff); border-color: transparent; }
+
+  /* FAQ */
+  .faq-list details + details { border-top-color: rgba(255,255,255,.1); }
+}
+@media (prefers-color-scheme: dark) and (hover: hover) {
+  .faq-list summary:hover { background: rgba(255,255,255,.06); }
+  .contact:hover { box-shadow: inset 0 1px 1px rgba(255,255,255,.18), 0 18px 40px -12px rgba(0,0,0,.6); }
 }
