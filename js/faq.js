@@ -19,7 +19,7 @@
     ['I didn’t get the confirmation email', 'You need to confirm your email before you can sign in. Give it a few minutes, then check your spam or junk folder for a message from <b>Supabase Auth</b>. Still nothing? Email the owner at the top of this page.'],
     ['I forgot my password', 'In the <b>Sign in</b> window, type your email, then tap <b>Forgot password?</b>. You’ll get a link to choose a new password.'],
     ['How do I sign out?', 'Tap your picture in the top bar to open your profile, then tap <b>Sign out</b>. Until you do, you stay signed in on that device.'],
-    ['How do I delete my account?', 'Email the owner at the top of this page from the address you signed up with, and ask for your account to be deleted.'],
+    ['How do I delete my account?', 'Sign in, open your profile and tap <b>Edit profile</b>, then <b>Delete account</b> at the bottom. Type <b>DELETE</b> to confirm. Your profile, ideas, pictures, likes, comments and follows are removed for good, straight away.'],
     ['How do I change the colours?', 'Tap the Bonk! icon on the <a href="index.html">start page</a>. Each tap picks the next colour theme, and Bonk! remembers your choice.'],
   ];
 

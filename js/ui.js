@@ -371,6 +371,34 @@ window.IS = window.IS || {};
     });
   }
 
+  // Delete your own account, for good. You type DELETE first so it can't happen by a slip of the finger.
+  function openDeleteAccountSheet() {
+    const s = sheet(`
+      <div class="grabber"></div>
+      <h2 class="sheet-title">Delete your account?</h2>
+      <p class="sheet-sub">This removes your profile, ideas, pictures, likes, comments and follows for good. It can’t be undone.</p>
+      <form id="da" novalidate>
+        <div class="field"><label for="da-word">Type <b>DELETE</b> to confirm</label><input class="input" id="da-word" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE"></div>
+        <div class="sheet-actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn danger-fill" type="submit" id="da-go" disabled>Delete account</button></div>
+      </form>`);
+    const word = s.el.querySelector('#da-word'), go = s.el.querySelector('#da-go');
+    let busy = false;
+    word.addEventListener('input', () => { if (!busy) go.disabled = word.value.trim().toUpperCase() !== 'DELETE'; });
+    s.el.querySelector('#da').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy || go.disabled) return;
+      busy = true; go.disabled = true; go.textContent = 'Deleting…';
+      try {
+        await IS.store.deleteAccount();
+        flash('Account deleted. Bye for now 👋');
+        location.href = 'ideas.html';
+      } catch (err) {
+        toast(err.message);
+        busy = false; go.disabled = false; go.textContent = 'Delete account';
+      }
+    });
+  }
+
   // Sign-in or edit-profile sheet. Resolves with the profile, or null if cancelled.
   async function openProfileSheet(mode = 'signin') {
     if (mode !== 'edit') return openSignInSheet(mode === 'signup' ? 'signup' : 'signin');
@@ -391,7 +419,9 @@ window.IS = window.IS || {};
           <div class="field"><label for="pf-pf">Portfolio or website</label><input class="input" id="pf-pf" name="portfolio" maxlength="200" value="${v('portfolio')}" placeholder="yoursite.com" autocapitalize="off" spellcheck="false"></div>
           <div class="field"><label for="pf-bio">Short bio</label><textarea class="input" id="pf-bio" name="bio" maxlength="160" placeholder="What are you into?">${v('bio')}</textarea></div>
           <div class="sheet-actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div>
-        </form>`, { onClose: () => resolve(result) });
+        </form>
+        ${me.founder ? '' : '<div class="danger-zone"><button type="button" class="link-btn danger-link" id="pf-del">Delete account</button></div>'}`, { onClose: () => resolve(result) });
+      s.el.querySelector('#pf-del')?.addEventListener('click', () => { s.close(); setTimeout(openDeleteAccountSheet, 320); });
       s.el.querySelector('#pf').addEventListener('submit', async (e) => {
         e.preventDefault();
         const data = Object.fromEntries(new FormData(e.target));

@@ -336,6 +336,25 @@ window.IS = window.IS || {};
       save();
       return clone(d.profiles[me]);
     },
+    async deleteAccount() {
+      const d = db(), me = requireMe(d);
+      if (d.profiles[me]?.founder) throw new Error('The owner account can’t be deleted here.');
+      const mine = new Set(d.ideas.filter((i) => i.authorId === me).map((i) => i.id));
+      d.ideas = d.ideas.filter((i) => !mine.has(i.id));
+      d.comments = d.comments.filter((c) => c.authorId !== me && !mine.has(c.ideaId));
+      for (const id of Object.keys(d.likes)) {
+        if (mine.has(id)) delete d.likes[id];
+        else d.likes[id] = d.likes[id].filter((u) => u !== me);
+      }
+      if (d.follows) {
+        delete d.follows[me];
+        for (const k of Object.keys(d.follows)) d.follows[k] = d.follows[k].filter((u) => u !== me);
+      }
+      for (const e of Object.keys(d.accounts || {})) if (d.accounts[e].profileId === me) delete d.accounts[e];
+      delete d.profiles[me];
+      d.me = null;
+      save();
+    },
     async signOut() { const d = db(); d.me = null; save(); },
     async resetDemo() { localStorage.removeItem(KEY); cache = null; },
   };

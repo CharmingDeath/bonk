@@ -75,7 +75,6 @@
           <span class="label">Founder of Bonk!</span>
           <h2 class="sheet-title">${esc(f.name)}</h2>
           ${f.bio ? `<p class="sheet-sub">${esc(f.bio)}</p>` : ''}
-          <span class="follower-count" data-followers="${esc(f.id)}">${ui.plural(f.followers, 'follower', 'followers')}</span>
           <div class="links">${ui.linkPills(f)}</div>
           <div class="founder-actions">
             ${me?.id === f.id ? '' : ui.followButton(f.id, f.iFollow)}

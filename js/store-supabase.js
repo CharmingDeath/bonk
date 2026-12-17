@@ -354,6 +354,25 @@
       meCache = toProfile(data);
       return { ...meCache };
     },
+    // Delete your own account. Pictures go first (the database isn't allowed to remove them itself),
+    // then the database deletes the account, which takes your profile, ideas, likes, comments and follows with it.
+    async deleteAccount() {
+      const uid = await requireUid();
+      if ((await this.me())?.founder) throw new Error('The owner account can’t be deleted here.');
+      for (let round = 0; round < 50; round++) {
+        const { data: files, error } = await sb.storage.from(BUCKET).list(uid, { limit: 100 });
+        check(error);
+        if (!files.length) break;
+        const { data: gone, error: e2 } = await sb.storage.from(BUCKET).remove(files.map((f) => `${uid}/${f.name}`));
+        check(e2);
+        if (!gone?.length) break; // nothing more we're allowed to remove
+      }
+      const { error } = await sb.rpc('delete_my_account');
+      check(error);
+      meCache = null;
+      sessionUser = null;
+      await sb.auth.signOut({ scope: 'local' }); // the account is gone; just forget it on this device
+    },
     async signOut() {
       meCache = null;
       const { error } = await sb.auth.signOut();

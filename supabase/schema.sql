@@ -273,3 +273,28 @@ as $$
 $$;
 revoke all on function public.top_members(text, int) from public;
 grant execute on function public.top_members(text, int) to anon, authenticated;
+
+-- ---------- delete your own account ----------
+-- The website calls this from Edit profile → Delete account (after removing the member's own pictures,
+-- which the database isn't allowed to delete itself). Deleting the sign-in account removes the profile,
+-- and with it every idea, like, comment and follow, through the "on delete cascade" links above.
+-- The owner's account can't be deleted this way.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Please sign in first.' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.profiles where id = uid and is_owner) then
+    raise exception 'The owner account can’t be deleted here.' using errcode = '42501';
+  end if;
+  delete from auth.users where id = uid;
+end $$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

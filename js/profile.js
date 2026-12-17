@@ -13,7 +13,7 @@
     document.getElementById('gate').onclick = async () => { if (await ui.requireUser()) location.reload(); };
     return;
   }
-  const p = await store.getProfile(id);
+  const p = await store.getProfile(id); // the owner's profile hides its follower and following counts
   if (!p) {
     root.innerHTML = `<div class="empty glass"><div class="empty-emoji">🫥</div><h2>Profile not found</h2><a class="btn primary" href="ideas.html">Explore ideas</a></div>`;
     return;
@@ -32,8 +32,8 @@
         <p class="bio">${esc(p.bio) || (mine ? 'Add a short bio so people know what you’re into.' : '')}</p>
         <div class="links">${ui.linkPills(p)}</div>
         <div class="stats">
-          <span><b data-followers="${esc(p.id)}" data-short>${f.followers}</b> follower${f.followers === 1 ? '' : 's'}</span>
-          <span><b>${f.following}</b> following</span>
+          ${p.founder ? '' : `<span><b data-followers="${esc(p.id)}" data-short>${f.followers}</b> follower${f.followers === 1 ? '' : 's'}</span>
+          <span><b>${f.following}</b> following</span>`}
           <span><b>${ideas.length}</b> idea${ideas.length === 1 ? '' : 's'}</span>
           <span><b>${likes}</b> like${likes === 1 ? '' : 's'}</span>
           <span>Joined ${new Date(p.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span>

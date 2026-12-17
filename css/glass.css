@@ -408,6 +408,8 @@ a.card:active { transform: scale(.975); }
 
 /* link to the FAQ under the sign-in window */
 .sheet-faq { text-align: center; margin-top: 14px; font-size: 13px; }
+.danger-zone { text-align: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(23,17,45,.08); }
+.link-btn.danger-link { color: #d93a5b; }
 .sheet-faq a { color: var(--muted); text-decoration: none; }
 .sheet-faq a b { color: color-mix(in srgb, var(--i1) 70%, var(--ink-mix)); }
 .sheet-faq a:hover b { text-decoration: underline; text-underline-offset: 3px; }
@@ -760,6 +762,8 @@ main.page {
   }
   .btn.primary { border-color: rgba(255,255,255,.28); box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 10px 28px -10px var(--i1); }
   .btn.danger { color: #ff7f98; }
+  .link-btn.danger-link { color: #ff7f98; }
+  .danger-zone { border-top-color: rgba(255,255,255,.1); }
   a.card:hover { box-shadow: inset 0 1px 1px rgba(255,255,255,.16), 0 26px 54px -16px rgba(0,0,0,.7); }
 
   /* nav */
