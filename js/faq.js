@@ -16,7 +16,7 @@
     ['Can I message other people?', 'Not on Bonk!. To get in touch with someone, comment on their idea or use the GitHub and portfolio links on their profile.'],
     ['What are the “Example” ideas?', 'Samples that show how Bonk! works. They aren’t real posts, and they step aside as real ideas get shared.'],
     ['How does Top members work?', 'It ranks people by how many followers they have, or by the likes on their ideas. Switch between <b>Most followed</b> and <b>Most liked</b> at the top of the page.'],
-    ['I didn’t get the confirmation email', 'You need to confirm your email before you can sign in. Give it a few minutes, then check your spam or junk folder for a message from <b>Supabase Auth</b>. Still nothing? Email the owner at the top of this page.'],
+    ['I didn’t get the confirmation email', 'You need to confirm your email before you can sign in. Give it a few minutes, then check your spam or junk folder for a message from <b>Bonk!</b> (no-reply@bonk.joshua-dsouza.com). Still nothing? Email the owner at the top of this page.'],
     ['I forgot my password', 'In the <b>Sign in</b> window, type your email, then tap <b>Forgot password?</b>. You’ll get a link to choose a new password.'],
     ['How do I sign out?', 'Tap your picture in the top bar to open your profile, then tap <b>Sign out</b>. Until you do, you stay signed in on that device.'],
     ['How do I delete my account?', 'Sign in, open your profile and tap <b>Edit profile</b>, then <b>Delete account</b> at the bottom. Type <b>DELETE</b> to confirm. Your profile, ideas, pictures, likes, comments and follows are removed for good, straight away.'],

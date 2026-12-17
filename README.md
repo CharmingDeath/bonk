@@ -32,8 +32,8 @@ Either way, people stay signed in on their device until they press **Sign out** 
 3. **Email accounts:** open **Authentication → Sign In / Providers → Email**. It's on by default.
    - Keep **Confirm email** on: new members get a link to confirm their address before they can sign in.
    - Set **Minimum password length** to 8 (the site asks for 8 too).
-   - Supabase's built-in email sender only sends a few emails an hour, which is fine for testing. Before real people sign up, add your own sender under **Authentication → Emails → SMTP Settings** (for example Resend, like Subtotal uses).
-   - Optional: under **Authentication → Emails → Templates**, change the wording to say Bonk!.
+   - Supabase's built-in email sender only emails people on your Supabase team, so real members need your own sender. The live site sends through **Resend** as `Bonk! <no-reply@bonk.joshua-dsouza.com>` (Resend domain bonk.joshua-dsouza.com, region eu-west-1, DNS set up in Cloudflare by Resend). Supabase settings: **Authentication → Emails → SMTP Settings**, host `smtp.resend.com`, port 465, username `resend`, password = a Resend API key with sending access.
+   - The sign-up and password-reset emails use the Bonk!-styled templates in `supabase/email-templates/` (subjects "Confirm your Bonk! account" and "Reset your Bonk! password").
 4. **Make a GitHub OAuth app** (optional, for "Continue with GitHub"): on GitHub go to **Settings → Developer settings → OAuth Apps → New OAuth App**.
    - Homepage URL: `http://127.0.0.1:5173`
    - Authorization callback URL: `https://<your-project-ref>.supabase.co/auth/v1/callback`
